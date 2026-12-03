@@ -1,16 +1,16 @@
 # small_cpp_bill
 
-Консольная программа на C++17, которая считает чек по списку покупок: стоимость каждой позиции и общую сумму.
+A C++17 console program that calculates a bill from a shopping list: the cost of each item and the grand total.
 
-## Формат входного файла
+## Input file format
 
-Одна позиция на строку:
+One item per line:
 
 ```
-Товар,Цена за единицу,Количество[Единица]
+Product,Unit price,Quantity[Unit]
 ```
 
-Пример `input.txt`:
+Example `input.txt`:
 
 ```
 Milk,2.20,2l
@@ -18,13 +18,13 @@ Apples,3.50,1.5kg
 Bread,1.80,1
 ```
 
-- Количество может быть с единицей измерения (`2l`, `0.5kg`) или без неё (`1`). Единица в расчёте не участвует: сумма = цена × число.
-- Пустые строки пропускаются.
-- Ошибочные строки (не 3 поля, неверная или отрицательная цена/количество) пропускаются; в `stderr` выводится сообщение с номером строки.
+- The quantity may have a unit (`2l`, `0.5kg`) or none (`1`). The unit is not used in the calculation: amount = price × number.
+- Empty lines are skipped.
+- Invalid lines (not exactly 3 fields, an invalid or negative price/quantity) are skipped, and a message with the line number is printed to `stderr`.
 
-## Результат
+## Output
 
-Каждая строка выводится как была, в конце через запятую добавляется сумма позиции. Последняя строка — итог:
+Each line is printed as it was, with the item's amount appended after a comma. The last line is the total:
 
 ```
 Milk,2.20,2l,4.40
@@ -33,49 +33,49 @@ Bread,1.80,1,1.80
 Total: 11.45
 ```
 
-## Сборка
+## Building
 
-Нужны CMake 3.20+ и компилятор с поддержкой C++17.
+Requires CMake 3.20+ and a compiler with C++17 support.
 
 ```sh
 cmake -S . -B build
 cmake --build build --config Release
 ```
 
-Исполняемый файл `bill` (`bill.exe` на Windows) появится в `build/bin/` (с генератором Visual Studio — в `build/bin/Release/`).
+The `bill` executable (`bill.exe` on Windows) is placed in `build/bin/` (with the Visual Studio generator, in `build/bin/Release/`).
 
-## Запуск
+## Usage
 
 ```sh
-bill <входной_файл> [выходной_файл]
+bill <input_file> [output_file]
 ```
 
-Результат всегда выводится в консоль. Если указан `выходной_файл`, он дополнительно записывается туда.
+The result is always printed to the console. If `output_file` is given, it is also written there.
 
-## Тесты
+## Tests
 
-Тесты собираются вместе с программой (отключить: `-DBILL_BUILD_TESTS=OFF`) и не требуют внешних библиотек.
+Tests are built together with the program (to disable: `-DBILL_BUILD_TESTS=OFF`) and need no external libraries.
 
 ```sh
 cmake --build build --config Debug
 ctest --test-dir build -C Debug --output-on-failure
 ```
 
-- `bill_tests` — модульные тесты `Quantity`, `Item`, `ShoppingList` (мини-фреймворк в `tests/test_framework.h`).
-- `cli_*` — запуск самой программы `bill` на файлах из `tests/data/`: проверка вывода, файла результата и кодов ошибок.
+- `bill_tests` — unit tests for `Quantity`, `Item`, `ShoppingList` (a mini framework in `tests/test_framework.h`).
+- `cli_*` — run the `bill` program itself on files from `tests/data/`, checking the output, the result file and the error codes.
 
-## Структура проекта
+## Project structure
 
 ```
-CMakeLists.txt               сборка
-cmake/CompilerWarnings.cmake строгие предупреждения компилятора (/W4 или -Wall -Wextra -Wpedantic)
+CMakeLists.txt               build
+cmake/CompilerWarnings.cmake strict compiler warnings (/W4 or -Wall -Wextra -Wpedantic)
 include/, src/
-  quantity.*                 разбор количества и единицы ("2l" → 2, "l")
-  item.*                     одна позиция: разбор строки, расчёт суммы
-  shopping_list.*            загрузка файла, итог, вывод
-  main.cpp                   точка входа, аргументы командной строки
-tests/                       тесты и тестовые данные (tests/data/)
-docs/                        документация
+  quantity.*                 parsing of quantity and unit ("2l" → 2, "l")
+  item.*                     a single item: line parsing, amount calculation
+  shopping_list.*            file loading, total, output
+  main.cpp                   entry point, command-line arguments
+tests/                       tests and test data (tests/data/)
+docs/                        documentation
 ```
 
-Сообщения программы — на немецком языке.
+Program messages are in German.
