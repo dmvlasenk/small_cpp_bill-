@@ -18,3 +18,25 @@
 ## 2026-12-03 $(date +%H:%M:%S)
 
 переведи ридми на английский.
+
+## 2026-12-03
+
+синхронизируй с чистой репой на гитхабе. 
+
+```
+echo "# small_cpp_bill-" >> README.md
+git init
+git add README.md
+git commit -m "first commit"
+git branch -M main
+git remote add origin https://github.com/dmvlasenk/small_cpp_bill-.git
+git push -u origin main
+```
+
+## 2026-12-03
+
+запиши в инструкции - коммитим всегда в мейн бранч, когда говорю - коммитить, то сразу и комить и пуш в удаленную репу
+
+## 2026-12-03
+
+комить
