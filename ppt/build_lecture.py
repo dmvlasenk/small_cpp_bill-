@@ -271,14 +271,13 @@ def slide_result(prs):
 
 # Test names as CTest reports them (ctest --test-dir build -C Release), all passed.
 CTEST_NAMES = [
-    "test_person",
-    "test_heights_parser",
-    "test_people_group",
-    "test_deviation_report",
-    "test_application",
-    "heights_cli_example",
-    "heights_cli_wrong_separator",
-    "heights_cli_no_args",
+    "unit_tests",
+    "cli_no_args",
+    "cli_missing_file",
+    "cli_sample",
+    "cli_bad_lines",
+    "cli_output_file",
+    "cli_output_file_content",
 ]
 
 
@@ -331,9 +330,11 @@ def slide_tests(prs):
     add_text(s, rx + PAD + Inches(0.55), TOP + PAD, rw - 2 * PAD - Inches(0.55), Inches(0.9),
              "Die Testnamen verraten nicht, was getestet wird.", size=BODY, color=INK, bold=True)
     questions = [
-        "Ist eine negative Größe erlaubt?",
-        "Wie viele Nachkommastellen hat die Abweichung?",
-        "Was passiert, wenn Daten (Name oder Größe) fehlen?",
+        "Ist ein negativer Preis erlaubt?",
+        "Wie wird der Betrag gerundet?",
+        "Was, wenn als Menge „ca. 3 kg“ steht?",
+        "Was ergibt „Milk, lactose-free“?",
+        "Menge fehlt: Abbruch oder Rest berechnen?",
         "…",
     ]
     qy = TOP + PAD + Inches(1.05)
