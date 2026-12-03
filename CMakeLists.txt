@@ -8,14 +8,25 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(CompilerWarnings)
 
+option(BILL_BUILD_TESTS "Build unit tests" ON)
+
 # Put all executables into a single bin/ folder
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
-add_executable(bill
-    src/main.cpp
+# Program logic as a library, shared by the app and the tests
+add_library(bill_core STATIC
     src/item.cpp
     src/quantity.cpp
     src/shopping_list.cpp
 )
-target_include_directories(bill PRIVATE "${PROJECT_SOURCE_DIR}/include")
+target_include_directories(bill_core PUBLIC "${PROJECT_SOURCE_DIR}/include")
+set_project_warnings(bill_core)
+
+add_executable(bill src/main.cpp)
+target_link_libraries(bill PRIVATE bill_core)
 set_project_warnings(bill)
+
+if(BILL_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
