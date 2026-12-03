@@ -7,7 +7,7 @@
 #include <vector>
 
 // ---------------------------------------------------------------------------
-// Die gesamte Einkaufsliste
+// The whole shopping list
 // ---------------------------------------------------------------------------
 class ShoppingList {
 public:

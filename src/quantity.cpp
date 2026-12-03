@@ -9,10 +9,10 @@ Quantity Quantity::parse(const std::string& text) {
     try {
         value = std::stod(text, &pos);
     } catch (const std::exception&) {
-        throw std::invalid_argument("Ungueltige Menge: '" + text + "'");
+        throw std::invalid_argument("invalid quantity: '" + text + "'");
     }
     if (value < 0)
-        throw std::invalid_argument("Negative Menge: '" + text + "'");
+        throw std::invalid_argument("negative quantity: '" + text + "'");
     return Quantity(value, trim(text.substr(pos)));
 }
 

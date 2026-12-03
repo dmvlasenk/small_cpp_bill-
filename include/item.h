@@ -5,18 +5,18 @@
 #include <string>
 
 // ---------------------------------------------------------------------------
-// Eine Position der Einkaufsliste
+// One item of the shopping list
 // ---------------------------------------------------------------------------
 class Item {
 public:
     Item(std::string name, std::string priceText, double unitPrice, std::string quantityText);
 
-    // Liest eine Zeile im Format "Artikel, Preis, Menge" (Leerzeichen sind optional)
+    // Parses a line "Product, Unit price, Quantity" (spaces are optional)
     static Item fromLine(const std::string& line);
 
     double amount() const { return unitPrice_ * quantity_.value(); }
 
-    // Zeile "Artikel, Preis, Menge, Betrag": Felder durch ", " getrennt
+    // Line "Product, Unit price, Quantity, Amount": fields separated by ", "
     std::string toLine() const;
 
 private:

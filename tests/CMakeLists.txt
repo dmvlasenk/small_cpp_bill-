@@ -1,3 +1,9 @@
+# Test groups (CTest labels), run one group with `ctest -L <label>`:
+#   unit        - bill_tests, unit tests of the classes
+#   integration - runs the real bill program
+set(TEST_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/data")
+
+# --- Unit tests ---------------------------------------------------------------
 add_executable(bill_tests
     test_main.cpp
     test_quantity.cpp
@@ -8,28 +14,35 @@ target_link_libraries(bill_tests PRIVATE bill_core)
 set_project_warnings(bill_tests)
 
 add_test(NAME unit_tests COMMAND bill_tests)
+set_tests_properties(unit_tests PROPERTIES LABELS unit)
 
-# --- Tests of the bill program itself ----------------------------------------
-set(DATA "${CMAKE_CURRENT_SOURCE_DIR}/data")
+# --- Integration tests --------------------------------------------------------
+# Every <case>.in in data/cases/success/ is one test, report_matches_reference_<case>:
+# bill must exit with 0, print <case>.out and write it to the output file;
+# stderr must match <case>.err if it exists, or be empty (see cmake/run_case.cmake).
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/cases")
+file(GLOB case_inputs CONFIGURE_DEPENDS "${TEST_DATA_DIR}/cases/success/*.in")
+foreach(case_input IN LISTS case_inputs)
+    get_filename_component(case_dir "${case_input}" DIRECTORY)
+    get_filename_component(case_name "${case_input}" NAME_WLE)
+    set(test_name report_matches_reference_${case_name})
+    add_test(NAME ${test_name}
+        COMMAND ${CMAKE_COMMAND}
+            -DPROGRAM=$<TARGET_FILE:bill>
+            -DINPUT=${case_input}
+            -DEXPECTED=${case_dir}/${case_name}.out
+            -DACTUAL=${CMAKE_CURRENT_BINARY_DIR}/cases/${case_name}.out
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/run_case.cmake")
+    set_tests_properties(${test_name} PROPERTIES LABELS integration)
+endforeach()
 
-add_test(NAME cli_no_args COMMAND bill)
-set_tests_properties(cli_no_args PROPERTIES WILL_FAIL TRUE)
+# Wrong command line: bill must exit with non-zero and print the error.
+add_test(NAME error_no_args COMMAND bill)
+set_tests_properties(error_no_args PROPERTIES
+    WILL_FAIL TRUE
+    LABELS integration)
 
-add_test(NAME cli_missing_file COMMAND bill "${DATA}/does_not_exist.txt")
-set_tests_properties(cli_missing_file PROPERTIES WILL_FAIL TRUE)
-
-add_test(NAME cli_sample COMMAND bill "${DATA}/sample.txt")
-set_tests_properties(cli_sample PROPERTIES
-    PASS_REGULAR_EXPRESSION "Milk, 2\\.20, 2l, 4\\.40.*Apples, 3\\.50, 1\\.5kg, 5\\.25.*Bread, 1\\.80, 1, 1\\.80.*Total: 11\\.45")
-
-add_test(NAME cli_bad_lines COMMAND bill "${DATA}/with_errors.txt")
-set_tests_properties(cli_bad_lines PROPERTIES
-    PASS_REGULAR_EXPRESSION "Zeile 2 .*Zeile 4 .*Total: 6\\.00")
-
-# Writes the output file, then a second test compares it to the expected result
-add_test(NAME cli_output_file
-    COMMAND bill "${DATA}/sample.txt" "${CMAKE_CURRENT_BINARY_DIR}/sample_out.txt")
-add_test(NAME cli_output_file_content
-    COMMAND ${CMAKE_COMMAND} -E compare_files --ignore-eol
-            "${CMAKE_CURRENT_BINARY_DIR}/sample_out.txt" "${DATA}/sample_expected.txt")
-set_tests_properties(cli_output_file_content PROPERTIES DEPENDS cli_output_file)
+add_test(NAME error_missing_file COMMAND bill "${TEST_DATA_DIR}/does_not_exist.txt")
+set_tests_properties(error_missing_file PROPERTIES
+    WILL_FAIL TRUE
+    LABELS integration)

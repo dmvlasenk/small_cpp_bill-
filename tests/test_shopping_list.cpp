@@ -85,12 +85,12 @@ TEST(list_skips_bad_lines_and_reports_them) {
     list.load(f.path());
     CHECK_NEAR(list.total(), 6.0, 1e-9);
     const std::string msg = err.text();
-    CHECK(msg.find("Zeile 2 ") != std::string::npos);
-    CHECK(msg.find("Zeile 4 ") != std::string::npos);
-    CHECK(msg.find("Zeile 5 ") != std::string::npos);
-    CHECK(msg.find("Zeile 1 ") == std::string::npos);
-    CHECK(msg.find("Zeile 3 ") == std::string::npos);
-    CHECK(msg.find("Zeile 6 ") == std::string::npos);
+    CHECK(msg.find("line 2 ") != std::string::npos);
+    CHECK(msg.find("line 4 ") != std::string::npos);
+    CHECK(msg.find("line 5 ") != std::string::npos);
+    CHECK(msg.find("line 1 ") == std::string::npos);
+    CHECK(msg.find("line 3 ") == std::string::npos);
+    CHECK(msg.find("line 6 ") == std::string::npos);
 }
 
 TEST(list_missing_file_throws) {

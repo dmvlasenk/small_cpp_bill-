@@ -8,7 +8,7 @@
 void ShoppingList::load(const std::string& filename) {
     std::ifstream in(filename);
     if (!in)
-        throw std::runtime_error("Datei kann nicht geoeffnet werden: " + filename);
+        throw std::runtime_error("cannot open file: " + filename);
 
     std::string line;
     int lineNo = 0;
@@ -18,7 +18,7 @@ void ShoppingList::load(const std::string& filename) {
         try {
             items_.push_back(Item::fromLine(line));
         } catch (const std::exception& e) {
-            std::cerr << "Zeile " << lineNo << " uebersprungen: " << e.what() << '\n';
+            std::cerr << "line " << lineNo << " skipped: " << e.what() << '\n';
         }
     }
 }

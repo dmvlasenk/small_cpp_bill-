@@ -1,7 +1,7 @@
-// Einkaufsliste: berechnet den Betrag jeder Position und die Gesamtsumme.
-// Eingabeformat je Zeile:  Artikel,Preis pro Einheit,Menge[Einheit]
-//   z.B.  Milk,2.20,2l
-// Aufruf:  bill <eingabedatei> [ausgabedatei]
+// Shopping list bill: calculates the amount of each item and the grand total.
+// Input format, one item per line:  Product, Unit price, Quantity[Unit]
+//   e.g.  Milk, 2.20, 2l
+// Usage:  bill <input_file> [output_file]
 
 #include "shopping_list.h"
 
@@ -12,7 +12,7 @@
 
 int main(int argc, char* argv[]) {
     if (argc < 2) {
-        std::cerr << "Aufruf: " << argv[0] << " <eingabedatei> [ausgabedatei]\n";
+        std::cerr << "usage: " << argv[0] << " <input_file> [output_file]\n";
         return 1;
     }
 
@@ -24,11 +24,11 @@ int main(int argc, char* argv[]) {
         if (argc >= 3) {
             std::ofstream out(argv[2]);
             if (!out)
-                throw std::runtime_error(std::string("Ausgabedatei kann nicht geschrieben werden: ") + argv[2]);
+                throw std::runtime_error(std::string("cannot write output file: ") + argv[2]);
             list.print(out);
         }
     } catch (const std::exception& e) {
-        std::cerr << "Fehler: " << e.what() << '\n';
+        std::cerr << "error: " << e.what() << '\n';
         return 1;
     }
     return 0;

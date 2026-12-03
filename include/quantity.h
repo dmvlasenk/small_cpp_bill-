@@ -3,7 +3,7 @@
 #include <string>
 
 // ---------------------------------------------------------------------------
-// Menge mit optionaler Einheit, z.B. "2l", "1kg", "1", "0.5kg"
+// Quantity with an optional unit, e.g. "2l", "1kg", "1", "0.5kg"
 // ---------------------------------------------------------------------------
 class Quantity {
 public:

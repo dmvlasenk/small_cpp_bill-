@@ -61,8 +61,19 @@ cmake --build build --config Debug
 ctest --test-dir build -C Debug --output-on-failure
 ```
 
-- `bill_tests` — unit tests for `Quantity`, `Item`, `ShoppingList` (a mini framework in `tests/test_framework.h`).
-- `cli_*` — run the `bill` program itself on files from `tests/data/`, checking the output, the result file and the error codes.
+Run one group with `ctest -L <label>`:
+
+- `unit` — `bill_tests`, unit tests for `Quantity`, `Item`, `ShoppingList` (a mini framework in `tests/test_framework.h`).
+- `integration` — run the real `bill` program:
+  - `report_matches_reference_<case>` — one test per `tests/data/cases/success/<case>.in`.
+    `bill` must exit with 0, print `<case>.out` and write it to the output file.
+    Skipped lines are reported on stderr: it must match `<case>.err` if that file exists, otherwise be empty.
+    To add a case, drop `<case>.in`, `<case>.out` (and `<case>.err` if needed) into the folder and rerun `cmake`.
+  - `error_no_args`, `error_missing_file` — `bill` must exit with a non-zero code.
+
+```sh
+ctest --test-dir build -C Debug -L integration --output-on-failure
+```
 
 ## Project structure
 
@@ -74,12 +85,12 @@ include/, src/
   item.*                     a single item: line parsing, amount calculation
   shopping_list.*            file loading, total, output
   main.cpp                   entry point, command-line arguments
-tests/                       tests and test data (tests/data/)
+tests/                       unit tests, integration cases (tests/data/cases/), tests/cmake/run_case.cmake
 ppt/                         lecture slides and the scripts that build and preview them
 docs/                        documentation
 ```
 
-Program messages are in German.
+Program messages are in English.
 
 ## Lecture slides
 

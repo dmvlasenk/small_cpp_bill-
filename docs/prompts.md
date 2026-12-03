@@ -114,3 +114,23 @@ CMake Error: The source "D:/sync/Dmitry_Soft/small_cpp_bill/CMakeLists.txt" does
 ## 2026-12-03 11:57
 
 коммить
+
+## 2026-12-03
+
+сделай интеграционные тесты как в d:\sync\Dmitry_Soft\small_cpp
+
+## 2026-12-03
+
+не понял, какие группы тестов у нас есть?
+
+## 2026-12-03
+
+в исходниках вообще не должно быть немецкого!
+
+## 2026-12-03
+
+разбей negative values на два: negative price, negative amount, "Bread, 1.80, many" оттуда убрать, он к негативному отношения не имеет
+
+## 2026-12-03
+
+коммить

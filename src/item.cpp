@@ -21,7 +21,7 @@ Item Item::fromLine(const std::string& line) {
         fields.push_back(Quantity::trim(field));
 
     if (fields.size() != 3)
-        throw std::invalid_argument("Erwartet 3 Felder, gefunden " +
+        throw std::invalid_argument("expected 3 fields, found " +
                                     std::to_string(fields.size()));
 
     double price = 0.0;
@@ -32,7 +32,7 @@ Item Item::fromLine(const std::string& line) {
         pos = 0;
     }
     if (pos == 0 || pos != fields[1].size() || price < 0)
-        throw std::invalid_argument("Ungueltiger Preis: '" + fields[1] + "'");
+        throw std::invalid_argument("invalid price: '" + fields[1] + "'");
 
     return Item(fields[0], fields[1], price, fields[2]);
 }
