@@ -154,3 +154,11 @@ CMake Error: The source "D:/sync/Dmitry_Soft/small_cpp_bill/CMakeLists.txt" does
 ## 2026-12-03
 
 коммить
+
+## 2026-12-03
+
+адоптируй слайд 5
+
+## 2026-12-03
+
+коммить

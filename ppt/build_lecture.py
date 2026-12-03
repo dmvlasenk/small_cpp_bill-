@@ -529,53 +529,65 @@ def call_label(slide, x, y, w, number, call, result=None, h=Inches(0.6)):
     box.text_frame.word_wrap = False  # every line is explicit
 
 
+def line(slide, x1, y1, x2, y2):
+    """Plain straight line (segment of an elbow arrow)."""
+    c = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, x1, y1, x2, y2)
+    c.line.color.rgb = LINE
+    c.line.width = Pt(2)
+    return c
+
+
 def class_diagram(s):
-    """Classes and calls of slide 5."""
+    """Classes and calls of slide 5: main -> ShoppingList -> Item -> Quantity."""
     I = Inches
 
-    app_h = I(0.85)
-    class_box(s, M, TOP, CW, app_h, "Application",
-              ["erstellt einen Größenbericht aus Person-Daten"])
-    app_bottom = TOP + app_h
+    main_h = I(0.85)
+    class_box(s, M, TOP, CW, main_h, "main()",
+              ["erstellt die Rechnung aus der Einkaufsliste"])
+    main_bottom = TOP + main_h
 
     # Bottom row
-    by, bh = I(4.4), I(2.05)
-    parser_x, parser_w = M, I(2.2)
-    group_x, group_w = I(2.9), I(3.65)
-    report_w = I(2.3)
-    report_x = M + CW - report_w
-    tasks = [
-        "speichert Person-Daten",
-        "und berechnet die mittlere Größe",
-        "und berechnet die Abweichung je Person",
-        "und sortiert Personen nach Größe",
-    ]
-    class_box(s, parser_x, by, parser_w, bh, "HeightsParser", ["liest Person-Daten aus istream"])
-    class_box(s, group_x, by, group_w, bh, "PeopleGroup", tasks, wrap=False)
-    class_box(s, report_x, by, report_w, bh, "DeviationReport", ["erzeugt den Größenbericht"])
+    by, bh = I(3.55), I(2.1)
+    list_x, list_w = M, I(2.95)
+    item_w = quantity_w = I(2.3)
+    quantity_x = M + CW - quantity_w
+    gap = (CW - list_w - item_w - quantity_w) // 2
+    item_x = list_x + list_w + gap
+    class_box(s, list_x, by, list_w, bh, "ShoppingList",
+              ["liest die Datei", "berechnet die Gesamtsumme", "gibt die Rechnung aus"])
+    class_box(s, item_x, by, item_w, bh, "Item",
+              ["zerlegt eine Zeile", "berechnet den Betrag", "formatiert die Zeile"])
+    class_box(s, quantity_x, by, quantity_w, bh, "Quantity",
+              ["liest Menge und Einheit", "trimmt Strings"])
 
-    # Application -> each class
-    ax1 = parser_x + parser_w // 2
-    ax2 = group_x + group_w // 2
-    ax3 = report_x + report_w // 2
-    for ax in (ax1, ax2, ax3):
-        arrow(s, ax, app_bottom, ax, by)
-    call_label(s, ax1 + I(0.15), I(2.6), I(2.6), 1, "parse(istream&)", "vector<Person>")
-    call_label(s, ax2 + I(0.15), I(2.6), I(3.4), 2, "create(vector<Person>)", "PeopleGroup")
-    # Position and text of label 3 as edited by hand in lecture.pptx.
-    call_label(s, Emu(8046188), Emu(2908461), Emu(2636747), 3, "write(PeopleGroup, ostream)",
-               h=Emu(246221))
+    # main -> ShoppingList
+    ax = list_x + list_w // 2
+    arrow(s, ax, main_bottom, ax, by)
+    call_label(s, ax + I(0.15), main_bottom + I(0.25), I(3.0), 1, "load(filename)")
+    call_label(s, ax + I(0.15), main_bottom + I(0.7), I(3.0), 2, "print(ostream&)")
 
-    # DeviationReport -> PeopleGroup
-    gx = group_x + group_w
-    y4, y5 = by + I(0.6), by + I(1.1)
-    arrow(s, report_x, y4, gx, y4)
-    arrow(s, report_x, y5, gx, y5)
-    call_label(s, gx + I(0.12), y4 - I(0.6), report_x - gx - I(0.12), 4,
-               "sorted_by_height()", "vector<Person>")
-    # Width and text of label 5 as edited by hand in lecture.pptx.
-    call_label(s, gx + I(0.12), y5 + I(0.08), Emu(2990114), "5*",
-               "deviation_from_mean(Person&)", "double", h=Emu(492443))
+    # Caller -> callee, three calls each; the label sits above its arrow
+    def calls(x1, x2, first, items):
+        for i, (call, result) in enumerate(items):
+            y = by + I(0.62) + i * I(0.65)
+            arrow(s, x1, y, x2, y)
+            call_label(s, x1 + I(0.12), y - I(0.58), x2 - x1 - I(0.12), first + i, call, result)
+
+    calls(list_x + list_w, item_x, 3, [("fromLine(line)", "Item"),
+                                      ("amount()", "double"),
+                                      ("toLine()", "string")])
+    calls(item_x + item_w, quantity_x, 6, [("parse(text)", "Quantity"),
+                                          ("value()", "double"),
+                                          ("trim(field)", "string")])
+
+    # ShoppingList -> Quantity::trim, routed below Item
+    ey = by + bh + I(0.3)
+    sx = list_x + list_w // 2
+    qx = quantity_x + quantity_w // 2
+    line(s, sx, by + bh, sx, ey)
+    line(s, sx, ey, qx, ey)
+    arrow(s, qx, ey, qx, by + bh)
+    call_label(s, item_x, ey + I(0.04), item_w + gap, 9, "trim(line)", h=I(0.3))
 
 
 def slide_classes(prs):
