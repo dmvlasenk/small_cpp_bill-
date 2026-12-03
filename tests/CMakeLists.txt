@@ -20,7 +20,7 @@ set_tests_properties(cli_missing_file PROPERTIES WILL_FAIL TRUE)
 
 add_test(NAME cli_sample COMMAND bill "${DATA}/sample.txt")
 set_tests_properties(cli_sample PROPERTIES
-    PASS_REGULAR_EXPRESSION "Milk,2\\.20,2l,4\\.40.*Apples,3\\.50,1\\.5kg,5\\.25.*Bread,1\\.80,1,1\\.80.*Total: 11\\.45")
+    PASS_REGULAR_EXPRESSION "Milk, 2\\.20, 2l, 4\\.40.*Apples, 3\\.50, 1\\.5kg, 5\\.25.*Bread, 1\\.80, 1, 1\\.80.*Total: 11\\.45")
 
 add_test(NAME cli_bad_lines COMMAND bill "${DATA}/with_errors.txt")
 set_tests_properties(cli_bad_lines PROPERTIES

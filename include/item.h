@@ -11,12 +11,12 @@ class Item {
 public:
     Item(std::string name, std::string priceText, double unitPrice, std::string quantityText);
 
-    // Liest eine Zeile im Format "Artikel,Preis,Menge"
+    // Liest eine Zeile im Format "Artikel, Preis, Menge" (Leerzeichen sind optional)
     static Item fromLine(const std::string& line);
 
     double amount() const { return unitPrice_ * quantity_.value(); }
 
-    // Originalzeile mit angehaengtem Betrag
+    // Zeile "Artikel, Preis, Menge, Betrag": Felder durch ", " getrennt
     std::string toLine() const;
 
 private:

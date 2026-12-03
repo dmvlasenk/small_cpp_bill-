@@ -39,7 +39,7 @@ Item Item::fromLine(const std::string& line) {
 
 std::string Item::toLine() const {
     std::ostringstream os;
-    os << name_ << ',' << priceText_ << ',' << quantityText_ << ','
+    os << name_ << ", " << priceText_ << ", " << quantityText_ << ", "
        << std::fixed << std::setprecision(2) << amount();
     return os.str();
 }

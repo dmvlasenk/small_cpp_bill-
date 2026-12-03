@@ -82,3 +82,21 @@ die Gesamtsumme aus.
 ## 2026-12-03
 
 коммить
+
+## 2026-12-03
+
+адаптируй слайд 2
+
+## 2026-12-03
+
+давай переделаем и исходный файлл и и вывод, чтобы после запятымх всегда стоял пробел
+
+## 2026-12-03
+
+cmake -S . -B build
+CMake Error: The current CMakeCache.txt directory D:/sync/Dmitry_Soft/small_cpp_bill/build/CMakeCache.txt is different than the directory d:/sync/Dmitry_Soft/small_cpp_bill2/build where CMakeCache.txt was created. This may result in binaries being created in the wrong place. If you are not sure, reedit the CMakeCache.txt
+CMake Error: The source "D:/sync/Dmitry_Soft/small_cpp_bill/CMakeLists.txt" does not match the source "D:/sync/Dmitry_Soft/small_cpp_bill2/CMakeLists.txt" used to generate cache.  Re-run cmake with a different source directory.
+
+## 2026-12-03
+
+коммить

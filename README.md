@@ -7,15 +7,15 @@ A C++17 console program that calculates a bill from a shopping list: the cost of
 One item per line:
 
 ```
-Product,Unit price,Quantity[Unit]
+Product, Unit price, Quantity[Unit]
 ```
 
 Example `input.txt`:
 
 ```
-Milk,2.20,2l
-Apples,3.50,1.5kg
-Bread,1.80,1
+Milk, 2.20, 2l
+Apples, 3.50, 1.5kg
+Bread, 1.80, 1
 ```
 
 - The quantity may have a unit (`2l`, `0.5kg`) or none (`1`). The unit is not used in the calculation: amount = price × number.
@@ -24,12 +24,12 @@ Bread,1.80,1
 
 ## Output
 
-Each line is printed as it was, with the item's amount appended after a comma. The last line is the total:
+Each item is printed with its fields separated by `, ` and the item's amount appended. The last line is the total:
 
 ```
-Milk,2.20,2l,4.40
-Apples,3.50,1.5kg,5.25
-Bread,1.80,1,1.80
+Milk, 2.20, 2l, 4.40
+Apples, 3.50, 1.5kg, 5.25
+Bread, 1.80, 1, 1.80
 Total: 11.45
 ```
 

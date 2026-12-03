@@ -52,13 +52,13 @@ TEST(list_empty) {
 }
 
 TEST(list_load_and_total) {
-    TempFile f("Milk,2.20,2l\nApples,3.50,1.5kg\nBread,1.80,1\n");
+    TempFile f("Milk, 2.20, 2l\nApples, 3.50, 1.5kg\nBread, 1.80, 1\n");
     ShoppingList list;
     list.load(f.path());
     CHECK_NEAR(list.total(), 11.45, 1e-9);
-    CHECK_EQ(printed(list), std::string("Milk,2.20,2l,4.40\n"
-                                        "Apples,3.50,1.5kg,5.25\n"
-                                        "Bread,1.80,1,1.80\n"
+    CHECK_EQ(printed(list), std::string("Milk, 2.20, 2l, 4.40\n"
+                                        "Apples, 3.50, 1.5kg, 5.25\n"
+                                        "Bread, 1.80, 1, 1.80\n"
                                         "Total: 11.45\n"));
 }
 
@@ -75,7 +75,7 @@ TEST(list_windows_line_endings) {
     TempFile f("Milk,1,2\r\nBread,2,1\r\n");
     ShoppingList list;
     list.load(f.path());
-    CHECK_EQ(printed(list), std::string("Milk,1,2,2.00\nBread,2,1,2.00\nTotal: 4.00\n"));
+    CHECK_EQ(printed(list), std::string("Milk, 1, 2, 2.00\nBread, 2, 1, 2.00\nTotal: 4.00\n"));
 }
 
 TEST(list_skips_bad_lines_and_reports_them) {

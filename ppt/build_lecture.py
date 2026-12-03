@@ -70,9 +70,9 @@ PROMPT = [
 
 ATTACHMENT_NAME = "input.txt"
 ATTACHMENT = [
-    "Milk,2.20,2l",
-    "Apples,3.50,1.5kg",
-    "Bread,1.80,1",
+    "Milk, 2.20, 2l",
+    "Apples, 3.50, 1.5kg",
+    "Bread, 1.80, 1",
 ]
 
 
@@ -169,15 +169,17 @@ def new_slide(prs, title):
     return s
 
 
-def code_lines(slide, x, y, w, h, lines, *, size=CODE, highlight_last_field=False):
-    """Numbered monospace lines; optionally colour the last `; field` with ACCENT."""
+def code_lines(slide, x, y, w, h, lines, *, size=CODE, highlight_last_field=False,
+               separators=("; ",)):
+    """Numbered monospace lines; optionally colour the field after the last separator
+    with ACCENT."""
     rows = []
     for i, line in enumerate(lines):
         row = [(f"{i + 1}  ", size, CODE_DIM, MONO_FONT, False)]
-        if highlight_last_field and "; " in line:
-            head, tail = line.rsplit("; ", 1)
-            row += [(head + "; ", size, CODE_FG, MONO_FONT, False),
-                    (tail, size, ACCENT, MONO_FONT, True)]
+        cut = max(line.rfind(sep) + len(sep) if sep in line else -1 for sep in separators)
+        if highlight_last_field and cut > 0:
+            row += [(line[:cut], size, CODE_FG, MONO_FONT, False),
+                    (line[cut:], size, ACCENT, MONO_FONT, True)]
         else:
             row.append((line, size, CODE_FG, MONO_FONT, False))
         rows.append(row)
@@ -213,13 +215,14 @@ def slide_task(prs):
 
 
 
-COMMAND = r".\build\bin\Release\heights.exe tests\data\heights.txt"
+COMMAND = r".\build\bin\Release\bill.exe tests\data\sample.txt"
 
 # Real output of the command above (exit code 0), captured from the Release build.
 OUTPUT = [
-    "Erika Mustermann; 185; -1.67",
-    "Max Mustermann; 185; -1.67",
-    "Unknown Noname; 190; +3.33",
+    "Milk, 2.20, 2l, 4.40",
+    "Apples, 3.50, 1.5kg, 5.25",
+    "Bread, 1.80, 1, 1.80",
+    "Total: 11.45",
 ]
 
 
@@ -244,14 +247,14 @@ def slide_result(prs):
     aw = Inches(0.45)
     pw = (CW - aw - 2 * Inches(0.15)) // 2
     panels = (
-        (M, "EINGABE", "heights.txt", ATTACHMENT, False),
+        (M, "EINGABE", "sample.txt", ATTACHMENT, False),
         (M + CW - pw, "AUSGABE", "Konsole", OUTPUT, True),
     )
     for px, label, name, lines, hl in panels:
         add_panel(s, px, py, pw, ph, CODE_BG)
         y = panel_header(s, px, py, pw, label, CODE_DIM, name)
         code_lines(s, px + PAD, y, pw - 2 * PAD, py + ph - PAD - y, lines,
-                   highlight_last_field=hl)
+                   highlight_last_field=hl, separators=(", ", ": "))
 
     arrow = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, M + pw + Inches(0.15),
                                py + ph // 2 - Inches(0.22), aw, Inches(0.44))
@@ -261,7 +264,7 @@ def slide_result(prs):
     arrow.shadow.inherit = False
 
     add_text(s, M, BOTTOM - caption_h, CW, caption_h,
-             "Jede Zeile erhält die Abweichung von der mittleren Größe (186.67)  ·  Exit-Code 0",
+             "Jede Zeile erhält den Betrag der Position, am Ende die Gesamtsumme  ·  Exit-Code 0",
              size=SMALL, color=MUTED, italic=True, anchor=MSO_ANCHOR.BOTTOM)
 
 
