@@ -47,10 +47,20 @@ The `bill` executable (`bill.exe` on Windows) is placed in `build/bin/` (with th
 ## Usage
 
 ```sh
+
 bill <input_file> [output_file]
+D:\sync\Dmitry_Soft\small_cpp_bill\temp\List.txt
 ```
 
 The result is always printed to the console. If `output_file` is given, it is also written there.
+
+Example: run the Debug build on `temp\List.txt` from the project root (Windows, Visual Studio generator; `temp/` is git-ignored scratch space):
+
+```powershell
+cmake --build build --config Debug
+.\build\bin\Debug\bill.exe temp\List.txt                     # bill on the console
+.\build\bin\Debug\bill.exe temp\List.txt temp\List_bill.txt  # also write it to a file
+```
 
 ## Tests
 

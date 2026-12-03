@@ -162,3 +162,15 @@ CMake Error: The source "D:/sync/Dmitry_Soft/small_cpp_bill/CMakeLists.txt" does
 ## 2026-12-03
 
 коммить
+
+## 2026-12-03
+
+создай подпапку темп и добавь ее в гитигнор
+
+## 2026-12-03
+
+в инструкции напиши как вызвать Debug\bill.exe  для temp\List.txt
+
+## 2026-12-03
+
+коммить

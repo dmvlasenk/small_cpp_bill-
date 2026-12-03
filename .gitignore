@@ -34,3 +34,6 @@ ppt/preview/
 
 # Python
 __pycache__/
+
+# Scratch folder
+temp/
