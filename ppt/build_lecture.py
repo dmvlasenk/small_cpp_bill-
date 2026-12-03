@@ -344,15 +344,15 @@ def slide_tests(prs):
 
 
 # Test strategy: integration tests run the real program on an input file.
-# Two groups, examples taken from tests/data/cases/{success,fail}/.
-SUCCESS_IN = ATTACHMENT
-SUCCESS_OUT = OUTPUT
+# Examples taken from tests/data/cases/success/ (<case>.in, <case>.out, <case>.err).
+SUCCESS_IN = ATTACHMENT     # HappyPath1.in
+SUCCESS_OUT = OUTPUT        # HappyPath1.out
+# Invalid lines: (bad input line, expected warning on stderr); the line is skipped.
 FAIL_CASES = [
-    ("Negative Größe", "Max Mustermann; -185",
-     'error: line 2: height must be a positive number, got "-185"'),
-    ("Name fehlt", "; 190", "error: line 2: name is empty"),
-    ("Größe fehlt", "Erika Mustermann; ", 'error: line 1: invalid height ""'),
-    ("Falsches Trennzeichen", "Unknown Noname, 190", 'error: line 3: expected "<name>; <height>"'),
+    ("Milk, -2.20, 2l", "line 1 skipped: invalid price: '-2.20'"),       # NegativePrice
+    ("Apples, 3.50, -1kg", "line 1 skipped: negative quantity: '-1kg'"),  # NegativeQuantity
+    ("Bread 1.80, 2", "line 2 skipped: expected 3 fields, found 2"),     # SkipInvalidLines
+    ("X, abc, 1", "line 4 skipped: invalid price: 'abc'"),               # SkipInvalidLines
 ]
 
 
@@ -360,19 +360,20 @@ def slide_integration(prs):
     s = new_slide(prs, "Teststrategie: Integrationstests")
 
     # SUCCESS group (top): input and expected report side by side
-    sh = Inches(2.45)
+    sh = Inches(2.9)   # 4 report lines incl. the total
     add_panel(s, M, TOP, CW, sh, CODE_BG)
-    y = panel_header(s, M, TOP, CW, "ERFOLG", PASS_GREEN, "gültig → erwarteter Bericht",
+    y = panel_header(s, M, TOP, CW, "ERFOLG", PASS_GREEN, "gültig → erwartete Rechnung",
                      name_color=WHITE, name_font=BODY_FONT)
     col_w = (CW - 2 * PAD - GAP) // 2
     report = []
     for line in SUCCESS_OUT:
-        head, tail = line.rsplit("; ", 1)
-        report.append([(head + "; ", CODE, CODE_FG, MONO_FONT, False),
+        sep = ", " if ", " in line else ": "
+        head, tail = line.rsplit(sep, 1)
+        report.append([(head + sep, CODE, CODE_FG, MONO_FONT, False),
                        (tail, CODE, PASS_GREEN, MONO_FONT, True)])
     columns = (
         ("Eingabe", [[(line, CODE, CODE_FG, MONO_FONT, False)] for line in SUCCESS_IN]),
-        ("Bericht", report),
+        ("Rechnung", report),
     )
     for i, (label, rows) in enumerate(columns):
         cx = M + PAD + i * (col_w + GAP)
@@ -380,17 +381,16 @@ def slide_integration(prs):
         add_rich(s, cx, y + Inches(0.35), col_w, TOP + sh - PAD - y - Inches(0.35), rows,
                  space_after=2)
 
-    # FAIL group (bottom): one line per case, bad input and the expected error
+    # FAIL group (bottom): one line per case, bad input and the expected warning
     fy = TOP + sh + GAP
     add_panel(s, M, fy, CW, BOTTOM - fy, CODE_BG)
-    y = panel_header(s, M, fy, CW, "FEHLER", ACCENT, "fehlerhaft → klare Meldung, kein Bericht",
+    y = panel_header(s, M, fy, CW, "FEHLER", ACCENT,
+                     "ungültige Zeile → erwartete Warnung + erwartete Rechnung ohne die Zeile",
                      name_color=WHITE, name_font=BODY_FONT)
-    size = 18  # the longest line is ~82 characters
-    # Padding of each bad input as edited by hand in lecture.pptx.
-    widths = [22, 24, 24, 24]
-    rows = [[(bad.ljust(width), size, CODE_FG, MONO_FONT, False),
-             (error, size, ACCENT, MONO_FONT, True)]
-            for (_, bad, error), width in zip(FAIL_CASES, widths)]
+    width = max(len(bad) for bad, _ in FAIL_CASES) + 2
+    rows = [[(bad.ljust(width), CODE, CODE_FG, MONO_FONT, False),
+             (warning, CODE, ACCENT, MONO_FONT, True)]
+            for bad, warning in FAIL_CASES]
     add_rich(s, M + PAD, y, CW - 2 * PAD, BOTTOM - PAD - y, rows, space_after=6)
 
 

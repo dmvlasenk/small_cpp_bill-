@@ -1,2 +1,2 @@
-line 2 skipped: expected 3 fields, found 1
+line 2 skipped: expected 3 fields, found 2
 line 4 skipped: invalid price: 'abc'
