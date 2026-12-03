@@ -1,0 +1,29 @@
+# Build
+build/
+out/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+CMakeUserPresets.json
+
+# Binaries
+*.exe
+*.obj
+*.o
+*.lib
+*.a
+*.dll
+*.so
+*.pdb
+*.ilk
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+
+# Claude local settings
+.claude/settings.local.json
