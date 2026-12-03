@@ -61,18 +61,18 @@ GAP = Inches(0.25)              # gap between panels
 HEADER = Inches(0.55)           # panel header line incl. space below it
 
 PROMPT = [
-    "Schreibe ein C++-Programm.",
-    "Die Eingabe ist eine Textdatei mit Körpergrößen von Personen im rechts "
-    "gezeigten Format. Verwende die angehängte Datei zum Testen.",
-    "Aufgabe: hänge an jeden Eintrag seine Abweichung vom Mittelwert der Körpergröße an "
-    "und gib die Einträge sortiert aus.",
+    "Schreibe ein objektorientiertes C++-Programm.",
+    "Die Eingabe ist eine Textdatei mit einer Einkaufsliste im Format der angehängten "
+    "Datei: Artikel, Preis pro Einheit, Menge. Verwende die angehängte Datei zum Testen.",
+    "Aufgabe: Hänge an jeden Eintrag den Betrag der Position an und gib am Ende "
+    "die Gesamtsumme aus.",
 ]
 
-ATTACHMENT_NAME = "heights.txt"
+ATTACHMENT_NAME = "input.txt"
 ATTACHMENT = [
-    "Erika Mustermann; 185",
-    "Max Mustermann; 185",
-    "Unknown Noname; 190",
+    "Milk,2.20,2l",
+    "Apples,3.50,1.5kg",
+    "Bread,1.80,1",
 ]
 
 

@@ -64,3 +64,21 @@ git push -u origin main
 ## 2026-12-03
 
 > коммить
+
+## 2026-12-03
+
+адаптируй первый слайд к нынешней репе
+
+## 2026-12-03
+
+вот исходный промпет был. можешь грамматику поправить
+Schreibe ein Objekt-orientiertes C++-Programm.
+Die Eingabe ist eine Textdatei mit einer Einkaufsliste im Format der
+angehängten Datei: Artikel, Preis pro Einheit, Menge.
+Verwende die angehängte Datei zum Testen.
+Aufgabe: Hänge an jeden Eintrag den Betrag der Position an und gib am Ende
+die Gesamtsumme aus.
+
+## 2026-12-03
+
+коммить
