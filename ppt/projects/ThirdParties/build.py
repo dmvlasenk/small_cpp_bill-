@@ -12,6 +12,7 @@ The current deck is copied to ppt/projects/ThirdParties/backup/ before every wri
 Requires: python-pptx (pip install python-pptx)
 """
 
+import copy
 import sys
 from pathlib import Path
 
@@ -19,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))  # shar
 
 from deck_cli import run  # noqa: E402
 from deck_style import *  # noqa: E402,F403
+from pptx.enum.dml import MSO_LINE  # noqa: E402
 
 TALK = "Managing Third-Party Dependencies in Long-Lived Software"
 OBJECTIVE = ("You can classify a dependency risk and decide whether "
@@ -27,7 +29,16 @@ OBJECTIVE = ("You can classify a dependency risk and decide whether "
 
 def notes(slide, text):
     """Speaker notes: what to say and which questions to expect."""
-    slide.notes_slide.notes_text_frame.text = text.strip()
+    notes_slide = slide.notes_slide
+    if notes_slide.notes_text_frame is None:
+        # A deck saved by PowerPoint may have a notes master without a body placeholder:
+        # copy the notes body of another slide
+        for other in slide.part.package.presentation_part.presentation.slides:
+            if other.has_notes_slide and other.notes_slide.notes_placeholder is not None:
+                body = copy.deepcopy(other.notes_slide.notes_placeholder._element)
+                notes_slide.shapes._spTree.append(body)
+                break
+    notes_slide.notes_text_frame.text = text.strip()
 
 
 def slide_title(prs):
@@ -53,6 +64,198 @@ def slide_title(prs):
     notes(s, "Short introduction: who I am, 15 minutes, one question in between.")
 
 
+# Application groups, left to right
+GROUPS = [("Desktop App 1", "Desktop App 2", "Desktop App 3"),
+          ("Online App 1", "Online App 2")]
+# Left to right: desktop, core, online
+FRAMEWORKS = ["Desktop framework", "Core framework", "Online framework"]
+# Third-party libraries in the order they appear, one list per click:
+# Desktop App 1, Desktop App 2, core and desktop framework, online part
+LIBRARY_STEPS = [
+    ["UI Forms", "3D toolkit"],
+    ["Charts", "Image I/O"],
+    ["JSON", "XML", "Logging", "Crypto", "Database", "Reporting"],
+    ["Web server", "Cloud", "Compression", "…"],
+]
+CHIP_W, CHIP_H, CHIP_GAP = Inches(1.22), Inches(0.42), Inches(0.1)
+
+
+def chip(s, x, y, w, h, text):
+    """Small white box with a thin border: one third-party library."""
+    box = add_panel(s, x, y, w, h, WHITE)
+    box.adjustments[0] = 0.15
+    box.line.color.rgb = MUTED
+    box.line.width = Pt(1)
+    tf = box.text_frame
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    tf.word_wrap = False
+    no_margins(tf)
+    p = tf.paragraphs[0]
+    p.alignment = PP_ALIGN.CENTER
+    add_run(p, text, LABEL, INK)
+    return box
+
+
+def layer_box(s, x, y, w, h, name, libs):
+    """Light box of an application or a framework: the name, and its third-party
+    libraries as a grid of chips below it, rows centred; without libraries the name
+    sits in the middle."""
+    I = Inches
+    add_panel(s, x, y, w, h, CARD)
+    if not libs:
+        add_text(s, x, y, w, h, name, size=SMALL, color=INK, bold=True,
+                 align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+        return
+    add_text(s, x, y + I(0.12), w, I(0.4), name, size=SMALL, color=INK, bold=True,
+             align=PP_ALIGN.CENTER)
+    cols = max(1, min(len(libs), (w - 2 * I(0.1) + CHIP_GAP) // (CHIP_W + CHIP_GAP)))
+    gy = y + I(0.6)
+    for i, lib in enumerate(libs):
+        r, c = divmod(i, cols)
+        in_row = min(cols, len(libs) - r * cols)
+        gx = x + (w - in_row * CHIP_W - (in_row - 1) * CHIP_GAP) // 2
+        chip(s, gx + c * (CHIP_W + CHIP_GAP), gy + r * (CHIP_H + CHIP_GAP),
+             CHIP_W, CHIP_H, lib)
+
+
+def slide_product(prs):
+    """Minutes 0-3: structure of a long-lived enterprise product, built up click by click:
+    Desktop App 1, Desktop App 2, core and desktop framework, the online part, the rule.
+    Each step brings its third-party libraries."""
+    s = new_slide(prs, "A long-lived enterprise product")
+    I = Inches
+    msg_h = I(0.85)
+    label_w = I(1.9)
+    x0 = M + label_w
+    dw = M + CW - x0
+    group_h, fw_h = I(1.3), I(0.9)
+    app_y = TOP
+    fw_y = app_y + group_h + I(0.45)
+    lib_y = fw_y + fw_h + I(0.45)
+    lib_h = BOTTOM - msg_h - I(0.3) - lib_y
+
+    # Always visible: layer labels and the empty library layer
+    for y, h, label, sub in ((app_y, group_h, "APPLICATIONS", None),
+                             (fw_y, fw_h, "FRAMEWORKS", None),
+                             (lib_y, lib_h, "THIRD-PARTY LIBRARIES", "dozens")):
+        rows = [[(label, LABEL, MUTED, BODY_FONT, True)]]
+        if sub:
+            rows.append([(sub, LABEL, MUTED, BODY_FONT, False)])
+        box = add_rich(s, M, y, label_w - I(0.2), h, rows, space_after=2)
+        box.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    add_panel(s, x0, lib_y, dw, lib_h, CARD)
+
+    # Geometry: two application groups, three frameworks; a lane on the outer side of
+    # the frameworks lets the arrow of each group pass down to the libraries
+    # All applications have the same width; a group is as wide as its applications
+    group_gap = I(0.4)
+    gpad, in_gap = I(0.12), I(0.12)
+    n_apps = sum(len(g) for g in GROUPS)
+    aw = (dw - group_gap - len(GROUPS) * 2 * gpad
+          - (n_apps - len(GROUPS)) * in_gap) // n_apps
+    gws = [2 * gpad + len(g) * aw + (len(g) - 1) * in_gap for g in GROUPS]
+    group_x = [x0, x0 + gws[0] + group_gap]
+    group_bottom = app_y + group_h
+    lane, f_gap = I(0.6), I(0.3)
+    side_w = I(2.6)
+    fw_x = [x0 + lane, x0 + lane + side_w + f_gap, M + CW - lane - side_w]
+    fw_w = [side_w, dw - 2 * lane - 2 * side_w - 2 * f_gap, side_w]
+
+    libraries = [lib for step in LIBRARY_STEPS for lib in step]
+    per_row = (len(libraries) + 1) // 2
+    cgap = I(0.15)
+    lw = (dw - 2 * PAD - (per_row - 1) * cgap) // per_row
+    row_gap = (lib_h - 2 * CHIP_H) // 3
+
+    def libs(step):
+        first = sum(len(st) for st in LIBRARY_STEPS[:step])
+        for i, lib in enumerate(LIBRARY_STEPS[step], first):
+            cx = x0 + PAD + (i % per_row) * (lw + cgap)
+            cy = lib_y + row_gap + (i // per_row) * (CHIP_H + row_gap)
+            chip(s, cx, cy, lw, CHIP_H, lib)
+
+    def frame(g):
+        f = add_panel(s, group_x[g], app_y, gws[g], group_h, WHITE)
+        f.line.color.rgb = MUTED
+        f.line.width = Pt(1.25)
+        f.line.dash_style = MSO_LINE.DASH
+
+    def app(g, k):
+        layer_box(s, group_x[g] + gpad + k * (aw + in_gap), app_y + gpad, aw,
+                  group_h - 2 * gpad, GROUPS[g][k], [])
+
+    def group_to_framework(g, f):
+        """Arrow where the group and the framework overlap."""
+        left = max(group_x[g], fw_x[f])
+        right = min(group_x[g] + gws[g], fw_x[f] + fw_w[f])
+        arrow(s, (left + right) // 2, group_bottom, (left + right) // 2, fw_y)
+
+    def group_to_libraries(g):
+        """Arrow in the outer lane: left of the frameworks for the left group,
+        right of them for the right group."""
+        x = x0 + lane // 2 if g == 0 else M + CW - lane // 2
+        arrow(s, x, group_bottom, x, lib_y)
+
+    def framework(f):
+        layer_box(s, fw_x[f], fw_y, fw_w[f], fw_h, FRAMEWORKS[f], [])
+        x = fw_x[f] + fw_w[f] // 2
+        arrow(s, x, fw_y + fw_h, x, lib_y)
+
+    def step(name, *draws):
+        """Draw the parts of one click and group them."""
+        n = len(s.shapes)
+        for draw in draws:
+            draw()
+        g = s.shapes.add_group_shape(list(s.shapes)[n:])
+        g.name = name
+        return g
+
+    clicks = [
+        step("Desktop App 1", lambda: frame(0), lambda: app(0, 0),
+             lambda: group_to_libraries(0), lambda: libs(0)),
+        step("Desktop App 2", lambda: app(0, 1), lambda: libs(1)),
+        step("Core and desktop framework", lambda: app(0, 2),
+             lambda: framework(0), lambda: framework(1),
+             lambda: group_to_framework(0, 0), lambda: group_to_framework(0, 1),
+             lambda: libs(2)),
+        step("Online", lambda: frame(1), lambda: app(1, 0), lambda: app(1, 1),
+             lambda: framework(2), lambda: group_to_framework(1, 1),
+             lambda: group_to_framework(1, 2), lambda: group_to_libraries(1),
+             lambda: libs(3)),
+    ]
+
+    my = BOTTOM - msg_h
+    panel, bar = stripe_card(s, M, my, CW, msg_h, ACCENT)
+    tb = add_rich(s, M + I(0.12) + PAD, my, CW - I(0.12) - 2 * PAD, msg_h, [
+        [("Millions of lines we wrote, ", BODY, INK, BODY_FONT, True),
+         ("built on dozens of libraries we didn't.", BODY, ACCENT, BODY_FONT, True)],
+    ], space_after=0)
+    tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    rule = s.shapes.add_group_shape([panel, bar, tb])
+    rule.name = "Rule"
+    appear_on_click(s, *clicks, rule)
+    notes(s, """
+Imagine a long-lived enterprise product: about thirty years, tens of millions of lines of code.
+Build it up click by click:
+1. Desktop App 1 with a couple of third-party libraries.
+2. Desktop App 2 with a few more.
+3. Desktop App 3 together with the core and the desktop framework: the desktop apps
+   are built on them, and they bring many more libraries.
+4. The online part: two online apps on the online and the core framework,
+   with their own libraries.
+5. The motto: millions of lines we wrote, built on dozens of libraries we didn't.
+
+The applications use third-party libraries directly as well, not only through
+the frameworks.
+
+Main idea: we cannot program everything ourselves. Large enterprise applications
+are built on third-party libraries.
+
+The 3D toolkit, JSON and the database are the three cases of this talk.
+Question to the audience: "What can go wrong with a library?"
+""")
+
+
 # (library, what happened, question it raises)
 CASES = [
     ("3D VISUALIZATION", "Support", "Who keeps the library alive?"),
@@ -62,7 +265,7 @@ CASES = [
 
 
 def slide_cases(prs):
-    """Minutes 0-3: three cases from our product, then the learning objective."""
+    """Backup: three cases from our product, then the learning objective."""
     s = new_slide(prs, "Thirty years, many libraries")
     I = Inches
     obj_h = I(1.45)
@@ -348,8 +551,10 @@ def slide_summary(prs):
     notes(s, "Three sentences. Minute 14-15 is reserve for questions.")
 
 
-SLIDES = [slide_title, slide_cases, slide_risks, slide_isolate, slide_matrix,
+SLIDES = [slide_title, slide_product, slide_risks, slide_isolate, slide_matrix,
           slide_summary]
+BACKUP = [slide_cases]      # after the end, for questions
+SLIDES += BACKUP
 
 
 if __name__ == "__main__":
