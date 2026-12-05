@@ -120,11 +120,12 @@ def layer_box(s, x, y, w, h, name, libs):
 
 def slide_product(prs):
     """Minutes 0-3: structure of a long-lived enterprise product, built up click by click:
-    Desktop App 1, Desktop App 2, core and desktop framework, the online part, the rule.
+    Desktop App 1, Desktop App 2, core and desktop framework, the online part, the motto,
+    'we depend on them'.
     Each step brings its third-party libraries."""
     s = new_slide(prs, "A long-lived enterprise product")
     I = Inches
-    msg_h = I(0.85)
+    msg_h = I(1.2)
     label_w = I(1.9)
     x0 = M + label_w
     dw = M + CW - x0
@@ -132,12 +133,12 @@ def slide_product(prs):
     app_y = TOP
     fw_y = app_y + group_h + I(0.45)
     lib_y = fw_y + fw_h + I(0.45)
-    lib_h = BOTTOM - msg_h - I(0.3) - lib_y
+    lib_h = BOTTOM - msg_h - I(0.25) - lib_y
 
     # Always visible: layer labels and the empty library layer
     for y, h, label, sub in ((app_y, group_h, "APPLICATIONS", None),
                              (fw_y, fw_h, "FRAMEWORKS", None),
-                             (lib_y, lib_h, "THIRD-PARTY LIBRARIES", "dozens")):
+                             (lib_y, lib_h, "THIRD-PARTY", "libraries, services")):
         rows = [[(label, LABEL, MUTED, BODY_FONT, True)]]
         if sub:
             rows.append([(sub, LABEL, MUTED, BODY_FONT, False)])
@@ -224,16 +225,21 @@ def slide_product(prs):
              lambda: libs(3)),
     ]
 
+    # Motto in two lines, the second one on its own click
     my = BOTTOM - msg_h
+    tx, tw = M + I(0.12) + PAD, CW - I(0.12) - 2 * PAD
+    line_h = I(0.45)
     panel, bar = stripe_card(s, M, my, CW, msg_h, ACCENT)
-    tb = add_rich(s, M + I(0.12) + PAD, my, CW - I(0.12) - 2 * PAD, msg_h, [
-        [("Millions of lines we wrote, ", BODY, INK, BODY_FONT, True),
-         ("built on dozens of libraries we didn't.", BODY, ACCENT, BODY_FONT, True)],
-    ], space_after=0)
-    tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-    rule = s.shapes.add_group_shape([panel, bar, tb])
-    rule.name = "Rule"
-    appear_on_click(s, *clicks, rule)
+    first = add_text(s, tx, my + I(0.15), tw, line_h,
+                     "Millions of lines we wrote, built on dozens of libraries we didn't.",
+                     size=BODY, color=INK, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    motto = s.shapes.add_group_shape([panel, bar, first])
+    motto.name = "Motto"
+    depend = add_text(s, tx, my + msg_h - I(0.15) - line_h, tw, line_h,
+                      "We don't own them, but we depend on them.",
+                      size=BODY, color=ACCENT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    depend.name = "Depend"
+    appear_on_click(s, *clicks, motto, depend)
     notes(s, """
 Imagine a long-lived enterprise product: about thirty years, tens of millions of lines of code.
 Build it up click by click:
@@ -244,6 +250,8 @@ Build it up click by click:
 4. The online part: two online apps on the online and the core framework,
    with their own libraries.
 5. The motto: millions of lines we wrote, built on dozens of libraries we didn't.
+6. We don't own them, but we depend on them. This leads to the next slide:
+   dependencies.
 
 The applications use third-party libraries directly as well, not only through
 the frameworks.
