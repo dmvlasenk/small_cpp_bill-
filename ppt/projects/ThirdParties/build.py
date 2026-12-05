@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))  # shar
 from deck_cli import run  # noqa: E402
 from deck_style import *  # noqa: E402,F403
 from pptx.enum.dml import MSO_LINE  # noqa: E402
+from pptx.oxml.ns import qn  # noqa: E402
 
 TALK = "Managing Third-Party Dependencies in Long-Lived Software"
 OBJECTIVE = ("You can classify a dependency risk and decide whether "
@@ -560,7 +561,233 @@ def slide_summary(prs):
 
 
 # slide_cases, slide_isolate, slide_matrix and slide_summary are not in the deck for now
-SLIDES = [slide_title, slide_product, slide_risks]
+STACK = [
+    ("Fewer dependencies", "Less that can go wrong", [
+        "Add a library only if writing and maintaining it ourselves costs clearly more.",
+        "Never keep two libraries for the same job.",
+        "Count the transitive dependencies too.",
+    ]),
+    ("Choose carefully", "Lower the chance that it goes wrong", [
+        "Check the license before adding the library.",
+        "Who maintains it: one person, a community or a company? How often are releases?",
+        "Open standards and formats keep a way out.",
+        "Are there alternatives?",
+    ]),
+]
+
+
+def bullet(para, indent=Inches(0.35)):
+    """Square ACCENT bullet with a hanging indent: wrapped lines start under the text."""
+    pPr = para._p.get_or_add_pPr()
+    pPr.set("marL", str(int(indent)))
+    pPr.set("indent", str(-int(indent)))
+    for tag, attrs in (("a:buClr", None), ("a:buFont", {"typeface": "Arial"}),
+                       ("a:buChar", {"char": "▪"})):
+        el = pPr.makeelement(qn(tag), attrs or {})
+        if tag == "a:buClr":
+            clr = el.makeelement(qn("a:srgbClr"), {"val": str(ACCENT)})
+            el.append(clr)
+        pPr.append(el)
+
+
+def two_cards(prs, title, cards_data):
+    """Two cards with heading, subline and bullets; the right card appears on click."""
+    s = new_slide(prs, title)
+    I = Inches
+    cw, ch = (CW - GAP) // 2, BOTTOM - TOP
+    stripe = I(0.12)
+    cards = []
+    for i, (head, sub, items) in enumerate(cards_data):
+        cx = M + i * (cw + GAP)
+        tx, tw = cx + stripe + PAD, cw - stripe - 2 * PAD
+        panel, bar = stripe_card(s, cx, TOP, cw, ch, ACCENT, stripe=stripe)
+        title = add_text(s, tx, TOP + PAD, tw, I(0.6), head,
+                         size=28, color=INK, font=HEAD_FONT, bold=True)
+        subtitle = add_text(s, tx, TOP + PAD + I(0.6), tw, I(0.45), sub,
+                            size=SMALL, color=MUTED)
+        body = add_rich(s, tx, TOP + PAD + I(1.35), tw, ch - 2 * PAD - I(1.35),
+                        [[(item, BODY, INK, BODY_FONT, False)] for item in items],
+                        space_after=14)
+        for para in body.text_frame.paragraphs:
+            bullet(para)
+        card = s.shapes.add_group_shape([panel, bar, title, subtitle, body])
+        card.name = head
+        cards.append(card)
+    appear_on_click(s, cards[1])
+    return s
+
+
+def slide_stack(prs):
+    """What to do, part 1: keep the tech stack small and chosen with care."""
+    s = two_cards(prs, "What to do (1): watch your tech stack", STACK)
+    notes(s, """
+After the risks: what can we do? Part 1 happens before a library is in the product.
+
+Left: fewer dependencies, so fewer things can go wrong.
+- A library only pays off if writing and maintaining the code ourselves costs clearly more.
+- Two libraries for one job (two JSON parsers, two loggers) double the risk without benefit.
+- Every library brings its own dependencies: we inherit their risks too.
+
+Click: choose carefully, so a problem becomes less likely.
+- License: checked before the library is added, not when the lawyer calls.
+- Maintainer: one person (bus factor), a community or a company; release frequency shows if it is alive.
+- Open standards and formats: data stays readable without the library, a way out exists.
+- Alternatives: if there is none, leaving is expensive.
+
+Transition: this lowers the probability. But a risk never goes to zero: part 2.
+""")
+
+
+REACT = [
+    ("Notice early", "Know what you have and what changed", [
+        "Dependency register: version, owner, where it is used.",
+        "Automatic vulnerability and license checks in CI.",
+    ]),
+    ("Be ready to react", "Keep every change small and controlled", [
+        "Small regular updates instead of rare big jumps.",
+        "Pinned versions and our own copy of the packages: "
+        "the build needs no one else's server.",
+        "Critical vendors: a support contract or source code escrow.",
+    ]),
+]
+
+
+def slide_react(prs):
+    """What to do, part 2: notice problems early and react in time."""
+    s = two_cards(prs, "What to do (2): notice early, react in time", REACT)
+    notes(s, """
+Part 1 lowers the probability. Part 2: when it happens anyway, we notice it early and can react.
+
+Left: notice early.
+- Register: for every library the version, an owner in the team and where it is used.
+  Without it, the first question after a security alert is "do we even use this?"
+- CI checks vulnerabilities and licenses on every build, not once a year.
+
+Click: be ready to react.
+- Small regular updates: each step is cheap and testable. Rare big jumps become projects.
+- Pinned versions and our own mirror: the build is reproducible and does not break
+  when a package server is down or a package is removed.
+- Critical vendors: a support contract, or source code escrow if the vendor goes away.
+""")
+
+
+def layer(s, x, y, w, h, text, red=False):
+    """Layer box of the isolation diagram; red: has to change when the library changes."""
+    box = add_panel(s, x, y, w, h, RED_BG if red else CARD)
+    box.line.color.rgb = RED if red else MUTED
+    box.line.width = Pt(1.25)
+    tf = box.text_frame
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    p = tf.paragraphs[0]
+    p.alignment = PP_ALIGN.CENTER
+    add_run(p, text, 22, RED if red else INK)
+    return box
+
+
+PROS = [
+    "A library change touches only the adapter",
+    "The library can be replaced",
+    "Easy to test with a fake",
+]
+CONS = [
+    "One more layer to write and maintain",
+    "Special library features are harder to use",
+    "Library types can leak through the interface",
+    "Everything still has to be rebuilt and retested",
+]
+
+
+def slide_wrap(prs):
+    """What to do, part 3: isolate the library behind an adapter."""
+    s = new_slide(prs, "What to do (3): isolate the library")
+    I = Inches
+    bh, step = I(0.62), I(1.0)
+    row = [TOP + I(0.65) + k * step for k in range(5)]
+    mid = M + I(5.4)
+
+    # Left: without isolation, applications and framework use the library directly
+    lw, lx = I(3.4), M + I(1.0)
+    lc = lx + lw // 2
+    lane = M + I(0.5)
+    add_text(s, lx, TOP, lw, I(0.45), "Without isolation", size=22, color=INK,
+             bold=True, align=PP_ALIGN.CENTER)
+    layer(s, lx, row[0], lw, bh, "Applications", red=True)
+    layer(s, lx, row[1], lw, bh, "Framework", red=True)
+    layer(s, lx, row[3], lw, bh, "Library")
+    arrow(s, lc, row[0] + bh, lc, row[1])
+    arrow(s, lc, row[1] + bh, lc, row[3])
+    line(s, lx, row[0] + bh // 2, lane, row[0] + bh // 2)
+    line(s, lane, row[0] + bh // 2, lane, row[3] + bh // 2)
+    arrow(s, lane, row[3] + bh // 2, lx, row[3] + bh // 2)
+    key = add_panel(s, lx, row[4] + I(0.12), I(0.32), I(0.32), RED_BG)
+    key.line.color.rgb = RED
+    key.line.width = Pt(1.25)
+    add_text(s, lx + I(0.5), row[4] + I(0.08), I(4), I(0.4),
+             "has to change when the library changes", size=LABEL, color=MUTED)
+
+    divider = line(s, mid, TOP, mid, BOTTOM)
+    divider.line.color.rgb = MUTED
+    divider.line.width = Pt(1)
+    divider.line.dash_style = MSO_LINE.DASH
+
+    # Right: with isolation, only the adapter knows the library
+    rw, rx = I(3.0), mid + I(0.45)
+    rc = rx + rw // 2
+    right = [
+        add_text(s, rx, TOP, rw, I(0.45), "With isolation", size=22, color=INK,
+                 bold=True, align=PP_ALIGN.CENTER),
+        layer(s, rx, row[0], rw, bh, "Applications"),
+        layer(s, rx, row[1], rw, bh, "Framework"),
+        layer(s, rx, row[3], rw, bh, "Adapter", red=True),
+        layer(s, rx, row[4], rw, bh, "Library"),
+        arrow(s, rc, row[0] + bh, rc, row[1]),
+        arrow(s, rc, row[1] + bh, rc, row[3]),
+        arrow(s, rc, row[3] + bh, rc, row[4]),
+    ]
+    with_isolation = s.shapes.add_group_shape(right)
+    with_isolation.name = "With isolation"
+
+    # Advantages and disadvantages of the adapter
+    px = rx + rw + I(0.3)
+    pw = M + CW - px
+    rows = [[("Advantages", 18, ACCENT, BODY_FONT, True)]]
+    rows += [[(item, 16, INK, BODY_FONT, False)] for item in PROS]
+    rows += [[("Disadvantages", 18, ACCENT, BODY_FONT, True)]]
+    rows += [[(item, 16, INK, BODY_FONT, False)] for item in CONS]
+    pros = add_rich(s, px, row[0], pw, row[4] + bh - row[0], rows, space_after=6)
+    paras = pros.text_frame.paragraphs
+    for k, para in enumerate(paras):
+        if k in (0, len(PROS) + 1):
+            if k:
+                para.space_before = Pt(18)
+        else:
+            bullet(para, Inches(0.25))
+    pros.name = "Advantages and disadvantages"
+    appear_on_click(s, with_isolation, pros)
+    notes(s, """
+Part 3: the risk cannot be avoided, but its impact can be limited.
+
+Left: without isolation, applications and framework call the library directly.
+A breaking change or a replacement touches all of them (red).
+
+Click: with isolation, only the adapter knows the library. It implements an interface
+that belongs to us and is designed for our needs (dependency inversion); the adapter is
+injected at startup (dependency injection). Only the adapter changes.
+
+Click: advantages and disadvantages.
++ A library change touches only the adapter; the library can be replaced;
+  tests use a fake instead of the real library.
+- One more layer to write and maintain; special features of the library are harder
+  to reach through a general interface; if library types appear in the interface,
+  the isolation is gone.
+- Only the code change is local: after a library update the whole product
+  still has to be rebuilt and retested.
+
+Example: RapidJSON behind a JsonWriter interface, json.set("name", name).
+""")
+
+
+SLIDES = [slide_title, slide_product, slide_risks, slide_stack, slide_react, slide_wrap]
 
 
 if __name__ == "__main__":
