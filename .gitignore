@@ -28,9 +28,9 @@ CMakeUserPresets.json
 # Claude local settings
 .claude/settings.local.json
 
-# Lecture deck backups (ppt/build_lecture.py) and slide previews (ppt/render_slides.ps1)
-ppt/backup/
-ppt/preview/
+# Deck backups (ppt/projects/<deck>/build.py) and slide previews (ppt/scripts/render_slides.ps1)
+ppt/projects/*/backup/
+ppt/projects/*/preview/
 
 # Python
 __pycache__/

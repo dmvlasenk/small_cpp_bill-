@@ -174,3 +174,27 @@ CMake Error: The source "D:/sync/Dmitry_Soft/small_cpp_bill/CMakeLists.txt" does
 ## 2026-12-03
 
 коммить
+
+## 2026-12-05
+
+мне нужно делать еще одну презенташку на другую тему, но оформить хочу ее в том же стиле.
+
+## 2026-12-05
+
+превьюшки у этой презенташки же тоже должны быть. кооче, подготовь все к тому чтобы я мог делать вторую презенташку параллельно с первой., и сделай "рыбу" для второй
+
+## 2026-12-05
+
+структура папок: projects\modularization (move from lecture). projects\ThirdParties (move from deck2), scripts (move decl_systele and deck_cli there)
+
+## 2026-12-05
+
+я там начал павить ридми. доделай
+
+## 2026-12-05
+
+еще команду start ppt\lecture.pptx внеси
+
+## 2026-12-05
+
+коммить
