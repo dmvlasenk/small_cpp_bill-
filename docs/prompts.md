@@ -198,3 +198,17 @@ CMake Error: The source "D:/sync/Dmitry_Soft/small_cpp_bill/CMakeLists.txt" does
 ## 2026-12-05
 
 коммить
+
+## 2026-12-05
+
+начинаем работать с преженташкой фердпартиз. видишь инфу по ней_
+
+## 2026-12-05
+
+"c:\Users\Dmitry\Google Drive\cv_bewerbung\current\2ß26_06_muenchen\probe_vorlesung\Probelehrveranstaltung_EN_Plan.md" 
+
+вот файл про нее, первые идеи. обнови презенташку соответственно
+
+## 2026-12-05
+
+коммить

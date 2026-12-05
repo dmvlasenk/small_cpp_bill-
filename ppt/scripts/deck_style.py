@@ -208,26 +208,32 @@ def line(slide, x1, y1, x2, y2):
     return c
 
 
-def appear_on_click(slide, shape):
-    """Let the shape fade in on the next click (PowerPoint entrance effect "Fade")."""
-    spid = shape.shape_id
+def appear_on_click(slide, *shapes):
+    """Let the shapes fade in one per click, in the given order
+    (PowerPoint entrance effect "Fade")."""
+    clicks = []
+    for i, shape in enumerate(shapes):
+        spid = shape.shape_id
+        n = 3 + 5 * i    # every click uses five timing node ids
+        clicks.append(f"""
+   <p:par><p:cTn id="{n}" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst>
+    <p:par><p:cTn id="{n + 1}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>
+     <p:par><p:cTn id="{n + 2}" presetID="10" presetClass="entr" presetSubtype="0" fill="hold"
+                   nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>
+      <p:set><p:cBhvr><p:cTn id="{n + 3}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn>
+       <p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl>
+       <p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr>
+       <p:to><p:strVal val="visible"/></p:to></p:set>
+      <p:animEffect transition="in" filter="fade"><p:cBhvr><p:cTn id="{n + 4}" dur="500"/>
+       <p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cBhvr></p:animEffect>
+     </p:childTnLst></p:cTn></p:par>
+    </p:childTnLst></p:cTn></p:par>
+   </p:childTnLst></p:cTn></p:par>""")
     xml = f"""
 <p:timing xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
  <p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>
   <p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>
-   <p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst>
-    <p:par><p:cTn id="4" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>
-     <p:par><p:cTn id="5" presetID="10" presetClass="entr" presetSubtype="0" fill="hold"
-                   nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>
-      <p:set><p:cBhvr><p:cTn id="6" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn>
-       <p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl>
-       <p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr>
-       <p:to><p:strVal val="visible"/></p:to></p:set>
-      <p:animEffect transition="in" filter="fade"><p:cBhvr><p:cTn id="7" dur="500"/>
-       <p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cBhvr></p:animEffect>
-     </p:childTnLst></p:cTn></p:par>
-    </p:childTnLst></p:cTn></p:par>
-   </p:childTnLst></p:cTn></p:par>
+{"".join(clicks)}
   </p:childTnLst></p:cTn>
   <p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>
   <p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst>
