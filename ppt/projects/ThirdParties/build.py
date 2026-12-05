@@ -538,42 +538,50 @@ Click 2: "A wrapper does not make a problem less likely. It makes it cheaper."
 
 
 TAKEAWAYS = [
-    "Classify dependency risks by probability and loss.",
-    "Isolation does not reduce probability; it reduces loss.",
-    "A wrapper has limits: know which dependencies you cannot replace.",
+    ("You depend on code you don't own",
+     "Every library stays with the product for years: license, support, "
+     "security and updates come with it."),
+    ("Choose less, notice early",
+     "A small, well-chosen stack. A register, checks in CI and small regular updates."),
+    ("Isolate what you may have to replace",
+     "Behind your own interface a swap is cheap. Still test the whole application."),
 ]
 
 
 def slide_summary(prs):
-    """Minutes 13-14: three cards with an accent stripe, one takeaway each."""
+    """Last slide: three cards with an accent stripe, one takeaway each, one per click."""
     s = new_slide(prs, "Key takeaways")
     I = Inches
     tw = (CW - 2 * GAP) // 3
     th = BOTTOM - TOP
-    for i, text in enumerate(TAKEAWAYS):
+    cards = []
+    for i, (head, text) in enumerate(TAKEAWAYS):
         tx = M + i * (tw + GAP)
-        stripe_card(s, tx, TOP, tw, th, ACCENT, stripe=I(0.1))
-        add_text(s, tx + I(0.1) + PAD, TOP + PAD, tw - I(0.1) - 2 * PAD, I(0.6), str(i + 1),
-                 size=36, color=ACCENT, font=HEAD_FONT, bold=True)
-        add_text(s, tx + I(0.1) + PAD, TOP + PAD + I(0.8), tw - I(0.1) - 2 * PAD, I(3.5),
-                 text, size=28, color=INK, bold=True)
-    notes(s, "Three sentences. Minute 14-15 is reserve for questions.")
+        ix, iw = tx + I(0.1) + PAD, tw - I(0.1) - 2 * PAD
+        panel, bar = stripe_card(s, tx, TOP, tw, th, ACCENT, stripe=I(0.1))
+        number = add_text(s, ix, TOP + PAD, iw, I(0.7), str(i + 1),
+                          size=40, color=ACCENT, font=HEAD_FONT, bold=True)
+        title = add_text(s, ix, TOP + PAD + I(0.9), iw, I(1.8), head,
+                         size=28, color=INK, font=HEAD_FONT, bold=True)
+        body = add_text(s, ix, TOP + PAD + I(2.8), iw, th - 2 * PAD - I(2.8), text,
+                        size=BODY, color=MUTED)
+        card = s.shapes.add_group_shape([panel, bar, number, title, body])
+        card.name = f"Takeaway {i + 1}"
+        cards.append(card)
+    appear_on_click(s, *cards)
+    notes(s, """
+Three sentences to remember, one per click.
 
+1. We don't own the libraries, but we depend on them for as long as the product lives.
+   License, end of support, vulnerabilities and breaking changes come with every one of them.
+2. Fewer dependencies, chosen with care, lower the probability. A register, CI checks and
+   small regular updates make sure we notice early and can react.
+3. Where a library may have to be replaced, put it behind our own interface: the framework
+   depends on the interface, the adapter is the only part that knows the library.
+   A swap is cheap, but the whole application is still tested.
 
-# slide_cases, slide_isolate, slide_matrix and slide_summary are not in the deck for now
-STACK = [
-    ("Fewer dependencies", "Less that can go wrong", [
-        "Add a library only if writing and maintaining it ourselves costs clearly more.",
-        "Never keep two libraries for the same job.",
-        "Count the transitive dependencies too.",
-    ]),
-    ("Choose carefully", "Lower the chance that it goes wrong", [
-        "Check the license before adding the library.",
-        "Who maintains it: one person, a community or a company? How often are releases?",
-        "Open standards and formats keep a way out.",
-        "Are there alternatives?",
-    ]),
-]
+Then: questions.
+""")
 
 
 def bullet(para, indent=Inches(0.35)):
@@ -684,17 +692,46 @@ def layer(s, x, y, w, h, text, red=False):
     return box
 
 
-PROS = [
-    "A library change touches only the adapter",
-    "The library can be replaced",
-    "Easy to test with a fake",
+# Slide 6: a plain adapter, the framework still knows the adapter class
+ADAPTER_PROS = [
+    "A library change touches only the adapter code",
+    "One place shows how we use the library",
+    "Replacing the library = rewriting one adapter",
 ]
-CONS = [
+ADAPTER_CONS = [
     "One more layer to write and maintain",
-    "Special library features are harder to use",
-    "Library types can leak through the interface",
-    "Everything still has to be rebuilt and retested",
+    "Features the adapter doesn't offer are out of reach",
+    "Works only if nobody bypasses the adapter",
+    "Everything that includes the adapter is rebuilt and retested",
 ]
+# Slide 7: the adapter behind our own interface
+INVERSION_PROS = [
+    "The framework doesn't see the library: only the adapter is rebuilt",
+    "Tests use a fake instead of the library",
+    "Two adapters side by side: migrate step by step",
+]
+INVERSION_CONS = [
+    "The interface must be designed up front; a wrong abstraction is expensive",
+    "Harder to follow in the debugger; virtual calls, data conversions",
+]
+TAKEAWAY = ["Swapping the library is cheap now.",
+            "But don't forget to test the whole application after every swap."]
+
+
+def pros_and_cons(s, x, y, w, h, pros, cons):
+    """Advantages and disadvantages as two bullet lists in one text box."""
+    rows = [[("Advantages", 18, ACCENT, BODY_FONT, True)]]
+    rows += [[(item, 16, INK, BODY_FONT, False)] for item in pros]
+    rows += [[("Disadvantages", 18, ACCENT, BODY_FONT, True)]]
+    rows += [[(item, 16, INK, BODY_FONT, False)] for item in cons]
+    box = add_rich(s, x, y, w, h, rows, space_after=6)
+    for k, para in enumerate(box.text_frame.paragraphs):
+        if k == len(pros) + 1:
+            para.space_before = Pt(18)
+        elif k:
+            bullet(para, Inches(0.25))
+    box.name = "Advantages and disadvantages"
+    return box
 
 
 def slide_wrap(prs):
@@ -749,20 +786,8 @@ def slide_wrap(prs):
 
     # Advantages and disadvantages of the adapter
     px = rx + rw + I(0.3)
-    pw = M + CW - px
-    rows = [[("Advantages", 18, ACCENT, BODY_FONT, True)]]
-    rows += [[(item, 16, INK, BODY_FONT, False)] for item in PROS]
-    rows += [[("Disadvantages", 18, ACCENT, BODY_FONT, True)]]
-    rows += [[(item, 16, INK, BODY_FONT, False)] for item in CONS]
-    pros = add_rich(s, px, row[0], pw, row[4] + bh - row[0], rows, space_after=6)
-    paras = pros.text_frame.paragraphs
-    for k, para in enumerate(paras):
-        if k in (0, len(PROS) + 1):
-            if k:
-                para.space_before = Pt(18)
-        else:
-            bullet(para, Inches(0.25))
-    pros.name = "Advantages and disadvantages"
+    pros = pros_and_cons(s, px, TOP, M + CW - px, BOTTOM - TOP,
+                         ADAPTER_PROS, ADAPTER_CONS)
     appear_on_click(s, with_isolation, pros)
     notes(s, """
 Part 3: the risk cannot be avoided, but its impact can be limited.
@@ -775,19 +800,105 @@ that belongs to us and is designed for our needs (dependency inversion); the ada
 injected at startup (dependency injection). Only the adapter changes.
 
 Click: advantages and disadvantages.
-+ A library change touches only the adapter; the library can be replaced;
-  tests use a fake instead of the real library.
-- One more layer to write and maintain; special features of the library are harder
-  to reach through a general interface; if library types appear in the interface,
-  the isolation is gone.
-- Only the code change is local: after a library update the whole product
-  still has to be rebuilt and retested.
++ A library change touches only the adapter code; one place shows how we use the library;
+  a replacement means rewriting one adapter.
+- One more layer; features the adapter does not offer are out of reach;
+  it works only if nobody calls the library directly (needs review or include rules).
+- The framework still knows the adapter class, and the adapter header usually includes
+  the library headers: after a library update everything is rebuilt and retested.
+  Next slide: how to cut this dependency.
 
 Example: RapidJSON behind a JsonWriter interface, json.set("name", name).
 """)
 
 
-SLIDES = [slide_title, slide_product, slide_risks, slide_stack, slide_react, slide_wrap]
+def slide_inversion(prs):
+    """Dependency inversion: the framework depends on our interface,
+    the adapter implements it and is the only part that knows the library."""
+    s = new_slide(prs, "Dependency inversion")
+    I = Inches
+    bw, bh = I(3.0), I(0.62)
+    ax, bx = M + I(0.4), M + I(4.9)
+    ac, bc = ax + bw // 2, bx + bw // 2
+    row = [TOP + I(0.3) + k * I(1.05) for k in range(4)]
+
+    layer(s, ax, row[0], bw, bh, "Applications")
+    layer(s, ax, row[1], bw, bh, "Framework")
+    layer(s, ax, row[2], bw, bh, "Interface")
+    layer(s, bx, row[2], bw, bh, "Adapter", red=True)
+    layer(s, bx, row[3], bw, bh, "Library")
+
+    arrow(s, ac, row[0] + bh, ac, row[1])
+    arrow(s, ac, row[1] + bh, ac, row[2])
+    # Applications create the adapter and pass it on (dependency injection)
+    line(s, ax + bw, row[0] + bh // 2, bc, row[0] + bh // 2)
+    arrow(s, bc, row[0] + bh // 2, bc, row[2])
+    add_text(s, ax + bw, row[0] + bh // 2 - I(0.38), bc - ax - bw, I(0.32), "creates",
+             size=LABEL, color=MUTED, align=PP_ALIGN.CENTER)
+    # The adapter implements our interface: the dependency points to us
+    impl = arrow(s, bx, row[2] + bh // 2, ax + bw, row[2] + bh // 2)
+    impl.line.dash_style = MSO_LINE.DASH
+    add_text(s, ax + bw, row[2] + bh // 2 - I(0.38), bx - ax - bw, I(0.32), "implements",
+             size=LABEL, color=MUTED, align=PP_ALIGN.CENTER)
+    arrow(s, bc, row[2] + bh, bc, row[3])
+
+    # Legend on the level of the library row, below the interface
+    ky = row[3] + (bh - I(0.32)) // 2
+    key = add_panel(s, ax, ky, I(0.32), I(0.32), RED_BG)
+    key.line.color.rgb = RED
+    key.line.width = Pt(1.25)
+    add_text(s, ax + I(0.5), ky - I(0.04), I(3.6), I(0.4),
+             "has to change when the library changes", size=LABEL, color=MUTED)
+
+    # Takeaway bar across the whole slide: isolation does not make testing local
+    # in two lines like the motto on slide 2: the warning in ACCENT
+    th = I(1.2)
+    stripe_card(s, M, BOTTOM - th, CW, th, ACCENT)
+    tx, tw, lh = M + I(0.12) + PAD, CW - I(0.12) - 2 * PAD, I(0.45)
+    add_text(s, tx, BOTTOM - th + I(0.15), tw, lh, TAKEAWAY[0],
+             size=BODY, color=INK, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    add_text(s, tx, BOTTOM - I(0.15) - lh, tw, lh, TAKEAWAY[1],
+             size=BODY, color=ACCENT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+
+    px = bx + bw + I(0.4)
+    pros_and_cons(s, px, row[0], M + CW - px, BOTTOM - th - GAP - row[0],
+                  INVERSION_PROS, INVERSION_CONS)
+    notes(s, """
+The same isolation, now with the arrows as they are in the code.
+
+- The framework depends only on the interface. The interface belongs to us
+  and is designed for our needs.
+- The adapter implements the interface and is the only part that knows the library.
+- The application creates the adapter and passes it to the framework
+  (dependency injection).
+
+Dependency inversion: the dependency between our code and the library points from
+the adapter to our interface, not from our code to the library.
+Replacing the library = a new adapter + one line in the application.
+
+Advantages over the plain adapter:
++ The framework includes only our interface: a library update rebuilds only the adapter.
++ Tests give the framework a fake, no library needed.
++ Old and new adapter can live side by side: migrate one feature at a time.
+Disadvantages:
+- The interface has to be designed before we know all needs; a wrong abstraction is expensive.
+- One more indirection: harder to follow in the debugger; virtual calls and data conversions
+  (measure before worrying; prefer coarse operations like write(document)).
+
+Takeaway (bar at the bottom): swapping the library is cheap now,
+but after every swap the whole application is tested.
+After a library update the whole product is still retested; this is not a disadvantage
+of isolation, it is true with or without it.
+- Library types in the interface destroy the isolation.
+
+What isolation does NOT solve: the license (the library still ships with the product),
+vulnerabilities (we still have to update), data formats the library has already written.
+Isolation limits the impact of a change; it does not remove license or security risks.
+""")
+
+
+SLIDES = [slide_title, slide_product, slide_risks, slide_stack, slide_react, slide_wrap,
+          slide_inversion, slide_summary]
 
 
 if __name__ == "__main__":

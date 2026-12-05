@@ -346,3 +346,50 @@ CMake Error: The source "D:/sync/Dmitry_Soft/small_cpp_bill/CMakeLists.txt" does
 ## 2026-12-05
 
 коммить
+
+## 2026-12-05
+
+[картинка: UML — Framework/Service, Interfaces/«interface» JSON Writer, Application/Main, Adapters/RapidJSON Writer, Third party/RapidJSON; «create»]
+ я сделал новый слайд в конец. название что-то вроде dependency  inversion
+
+## 2026-12-05
+
+[картинка: черновик слайда 7 — Applications, Framework, Interface, Adapter (implement), Library, Advantages/Disadvantages, has to change]
+ это не то. хочу чтобы ты вот это сделала
+
+## 2026-12-05
+
+подумай получше насчет преимуществ и недостатков
+
+## 2026-12-05
+
+давай
+
+## 2026-12-05
+
+стоп, последний пункт - . несогласен (по крайней мере - не в дисадвантаджез). может как отдельный таке авай
+
+## 2026-12-05
+
+сделай просто в самом низу как раньше. а плашку с объяснениями насчет розового повыше подвинь
+
+## 2026-12-05
+
+надо вывод у слайда как-то поменть. предложи варианты
+
+## 2026-12-05
+
+не нравится. что-то из серии: тут намного меньше усилий чтобы поменять библиотеку. но при каждой замене  нам все равно нужно тестировать все приложение. предложи лучше
+
+## 2026-12-05
+
+что-нибудь вроде
+Swapping the library is cheap now. Nevertheless, do not forget to test the whole applications after changes.
+
+## 2026-12-05
+
+давай последний слайд. тейк авайз. попробуй сформулировать сама
+
+## 2026-12-05
+
+коммить
