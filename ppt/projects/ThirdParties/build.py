@@ -559,10 +559,8 @@ def slide_summary(prs):
     notes(s, "Three sentences. Minute 14-15 is reserve for questions.")
 
 
-SLIDES = [slide_title, slide_product, slide_risks, slide_isolate, slide_matrix,
-          slide_summary]
-BACKUP = [slide_cases]      # after the end, for questions
-SLIDES += BACKUP
+# slide_cases, slide_isolate, slide_matrix and slide_summary are not in the deck for now
+SLIDES = [slide_title, slide_product, slide_risks]
 
 
 if __name__ == "__main__":

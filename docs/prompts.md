@@ -288,3 +288,11 @@ CMake Error: The source "D:/sync/Dmitry_Soft/small_cpp_bill/CMakeLists.txt" does
 ## 2026-12-05
 
 коммить
+
+## 2026-12-05
+
+убери все слайды начиная с 4
+
+## 2026-12-05
+
+коммить
