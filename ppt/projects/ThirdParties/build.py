@@ -120,16 +120,22 @@ def slide_product(prs):
     lib_y = fw_y + fw_h + I(0.45)
     lib_h = BOTTOM - msg_h - I(0.25) - lib_y
 
-    # Always visible: layer labels and the empty library layer
-    for y, h, label, sub in ((app_y, group_h, "APPLICATIONS", None),
-                             (fw_y, fw_h, "FRAMEWORKS", None),
-                             (lib_y, lib_h, "THIRD-PARTY", "libraries, services")):
+    # Layer labels: applications and third-party come with the first click (together
+    # with the empty library layer), frameworks with the first framework
+    LAYERS = ((app_y, group_h, "APPLICATIONS", None),
+              (fw_y, fw_h, "FRAMEWORKS", None),
+              (lib_y, lib_h, "THIRD-PARTY", "libraries, services"))
+
+    def layer_label(k):
+        y, h, label, sub = LAYERS[k]
         rows = [[(label, LABEL, MUTED, BODY_FONT, True)]]
         if sub:
             rows.append([(sub, LABEL, MUTED, BODY_FONT, False)])
         box = add_rich(s, M, y, label_w - I(0.2), h, rows, space_after=2)
         box.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-    add_panel(s, x0, lib_y, dw, lib_h, CARD)
+
+    def library_layer():
+        add_panel(s, x0, lib_y, dw, lib_h, CARD)
 
     # Geometry: two application groups, three frameworks; a lane on the outer side of
     # the frameworks lets the arrow of each group pass down to the libraries
@@ -197,10 +203,11 @@ def slide_product(prs):
         return g
 
     clicks = [
-        step("Desktop App 1", lambda: frame(0), lambda: app(0, 0),
+        step("Desktop App 1", lambda: layer_label(0), lambda: layer_label(2),
+             library_layer, lambda: frame(0), lambda: app(0, 0),
              lambda: group_to_libraries(0), lambda: libs(0)),
         step("Desktop App 2", lambda: app(0, 1), lambda: libs(1)),
-        step("Core and desktop framework", lambda: app(0, 2),
+        step("Core and desktop framework", lambda: layer_label(1), lambda: app(0, 2),
              lambda: framework(0), lambda: framework(1),
              lambda: group_to_framework(0, 0), lambda: group_to_framework(0, 1),
              lambda: libs(2)),
@@ -270,37 +277,56 @@ RISKS = [
 ]
 
 
+RISK_CONCLUSION = "Managing the dependency risk is a complex process."
+
+
 def slide_risks(prs):
-    """Minutes 3-5: four kinds of risk with known examples on the left, one number from research on the right."""
+    """Minutes 3-5: four kinds of risk with known examples on the left; one number from
+    research on the right (first click) and the conclusion below (second click)."""
     s = new_slide(prs, "Dependencies are a permanent risk")
     I = Inches
-    gw = I(7.6)
-    rw, rh = (gw - GAP) // 2, (BOTTOM - TOP - GAP) // 2
+    th = I(0.8)                      # conclusion bar
+    bottom = BOTTOM - th - GAP       # risks and research end here
+    gw = I(8.5)
+    rw, rh = (gw - GAP) // 2, (bottom - TOP - GAP) // 2
     for i, (risk, meaning, examples) in enumerate(RISKS):
         rx = M + (i % 2) * (rw + GAP)
         ry = TOP + (i // 2) * (rh + GAP)
-        stripe_card(s, rx, ry, rw, rh, ACCENT, stripe=I(0.1))
-        tx, tw = rx + I(0.1) + PAD, rw - I(0.1) - 2 * PAD
-        add_text(s, tx, ry + PAD, tw, I(0.6), risk,
-                 size=28, color=INK, font=HEAD_FONT, bold=True)
-        add_text(s, tx, ry + PAD + I(0.7), tw, I(0.9), meaning, size=BODY, color=INK)
-        add_text(s, tx, ry + rh - PAD - I(0.45), tw, I(0.45), examples,
-                 size=BODY, color=ACCENT, anchor=MSO_ANCHOR.BOTTOM)
+        add_panel(s, rx, ry, rw, rh, CARD)
+        tx, tw = rx + PAD, rw - 2 * PAD
+        add_text(s, tx, ry + PAD, tw, I(0.5), risk,
+                 size=26, color=INK, font=HEAD_FONT, bold=True)
+        add_text(s, tx, ry + PAD + I(0.6), tw, I(0.4), meaning, size=20, color=INK)
+        add_text(s, tx, ry + rh - PAD - I(0.4), tw, I(0.4), examples,
+                 size=20, color=MUTED, anchor=MSO_ANCHOR.BOTTOM)
 
     nx = M + gw + GAP
     nw = M + CW - nx
-    nh = BOTTOM - TOP
-    add_panel(s, nx, TOP, nw, nh, CARD)
-    add_text(s, nx + PAD, TOP + PAD, nw - 2 * PAD, I(0.4), "RESEARCH",
-             size=LABEL, color=MUTED, bold=True)
-    add_text(s, nx + PAD, TOP + I(0.9), nw - 2 * PAD, I(1.3), "81.5 %",
-             size=72, color=ACCENT, font=HEAD_FONT, bold=True)
-    add_text(s, nx + PAD, TOP + I(2.3), nw - 2 * PAD, I(1.6),
-             "of more than 4,600 GitHub projects keep outdated dependencies",
-             size=BODY, color=INK, bold=True)
-    add_text(s, nx + PAD, TOP + nh - PAD - I(0.9), nw - 2 * PAD, I(0.9),
-             "Kula et al., Empirical Software Engineering, 2018 (open-source projects)",
-             size=LABEL, color=MUTED, anchor=MSO_ANCHOR.BOTTOM)
+    nh = bottom - TOP
+    research = [
+        add_panel(s, nx, TOP, nw, nh, CARD),
+        add_text(s, nx + PAD, TOP + PAD, nw - 2 * PAD, I(0.4), "RESEARCH",
+                 size=LABEL, color=MUTED, bold=True),
+        add_text(s, nx + PAD, TOP + I(0.6), nw - 2 * PAD, I(1.2), "81.5 %",
+                 size=66, color=ACCENT, font=HEAD_FONT, bold=True),
+        add_text(s, nx + PAD, TOP + I(1.8), nw - 2 * PAD, I(1.2),
+                 "of the studied projects keep outdated dependencies",
+                 size=22, color=INK, bold=True),
+        add_text(s, nx + PAD, TOP + nh - PAD - I(0.6), nw - 2 * PAD, I(0.6),
+                 "Kula et al., Empirical Software Engineering, 2018 (open-source projects)",
+                 size=14, color=MUTED, anchor=MSO_ANCHOR.BOTTOM),
+    ]
+    research = s.shapes.add_group_shape(research)
+    research.name = "Research"
+
+    # Conclusion: one line in ACCENT
+    panel, bar = stripe_card(s, M, BOTTOM - th, CW, th, ACCENT)
+    tx, tw = M + I(0.12) + PAD, CW - I(0.12) - 2 * PAD
+    text = add_text(s, tx, BOTTOM - th, tw, th, RISK_CONCLUSION,
+                    size=BODY, color=ACCENT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    conclusion = s.shapes.add_group_shape([panel, bar, text])
+    conclusion.name = "Conclusion"
+    appear_on_click(s, research, conclusion)
 
 
 CODE_LINE = Inches(0.33)    # height of one code line at 18 pt
@@ -446,7 +472,7 @@ TAKEAWAYS = [
     ("Manage the dependency risk",
      "Watch, prevent, and make changes cheap."),
     ("Isolate what you may have to replace",
-     "Behind your own interface a swap is cheap. Still test the whole application."),
+     "A swap gets cheaper, not free: you still have to maintain the adapter."),
 ]
 
 
@@ -474,19 +500,24 @@ def slide_summary(prs):
 
 
 # slide_cases, slide_isolate and slide_matrix are not in the deck for now
-# (what to do, its key points); one card per action
+# (what to do, its key points); one card per action; a key point is a text
+# or (text, sub-points)
 ACTIONS = [
     ("Know and watch", ["Dependency register",
                         "Automatic vulnerability and license checks"]),
-    ("Prevent", ["Third-party evaluation process"]),
-    ("Make change cheap", ["Test automation", "CI/CD", "Architecture changes"]),
+    ("Prevent", [("Third-party evaluation process",
+                  ["License check", "Estimation of maintenance costs", "Etc."])]),
+    ("Make change cheap", ["Test automation", "CI/CD",
+                           ("Architecture changes", ["Library isolation", "Etc."])]),
 ]
+SUB_SIZE = 18   # sub-points of a key point
 
 
-def bullet(para, indent=Inches(0.35)):
-    """Square ACCENT bullet with a hanging indent: wrapped lines start under the text."""
+def bullet(para, indent=Inches(0.35), level=0):
+    """Square ACCENT bullet with a hanging indent: wrapped lines start under the text.
+    Level 1 puts the bullet where the text of level 0 starts."""
     pPr = para._p.get_or_add_pPr()
-    pPr.set("marL", str(int(indent)))
+    pPr.set("marL", str(int(indent) * (level + 1)))
     pPr.set("indent", str(-int(indent)))
     for tag, attrs in (("a:buClr", None), ("a:buFont", {"typeface": "Arial"}),
                        ("a:buChar", {"char": "▪"})):
@@ -498,7 +529,7 @@ def bullet(para, indent=Inches(0.35)):
 
 
 def slide_actions(prs):
-    """What to do: three actions side by side; cards 2-3 appear on click."""
+    """What to do: three actions side by side; the cards appear one per click."""
     s = new_slide(prs, "What to do with the risk?")
     I = Inches
     cw, ch = (CW - 2 * GAP) // 3, BOTTOM - TOP
@@ -510,15 +541,21 @@ def slide_actions(prs):
         panel, bar = stripe_card(s, cx, TOP, cw, ch, ACCENT, stripe=stripe)
         title = add_text(s, tx, TOP + PAD, tw, I(1.4), head,
                          size=32, color=INK, font=HEAD_FONT, bold=True)
+        rows, levels = [], []
+        for item in items:
+            text, subs = item if isinstance(item, tuple) else (item, [])
+            rows.append([(text, BODY, INK, BODY_FONT, False)])
+            levels.append(0)
+            rows += [[(sub, SUB_SIZE, INK, BODY_FONT, False)] for sub in subs]
+            levels += [1] * len(subs)
         body = add_rich(s, tx, TOP + PAD + I(1.6), tw, ch - 2 * PAD - I(1.6),
-                        [[(item, BODY, INK, BODY_FONT, False)] for item in items],
-                        space_after=8)
-        for para in body.text_frame.paragraphs:
-            bullet(para)
+                        rows, space_after=8)
+        for para, level in zip(body.text_frame.paragraphs, levels):
+            bullet(para, level=level)
         card = s.shapes.add_group_shape([panel, bar, title, body])
         card.name = head
         cards.append(card)
-    appear_on_click(s, *cards[1:])
+    appear_on_click(s, *cards)
 
 
 def layer(s, x, y, w, h, text, red=False):
@@ -536,43 +573,35 @@ def layer(s, x, y, w, h, text, red=False):
 
 # Slide 6: a plain adapter, the framework still knows the adapter class
 ADAPTER_PROS = [
-    "A library change touches only the adapter code",
-    "One place shows how we use the library",
-    "Replacing the library = rewriting one adapter",
+    "Cheaper library swap: only the adapter is rewritten",
+    "Our own API: the adapter is tailored to our needs",
 ]
 ADAPTER_CONS = [
     "One more layer to write and maintain",
-    "Features the adapter doesn't offer are out of reach",
     "Works only if nobody bypasses the adapter",
-    "Everything that includes the adapter is rebuilt and retested",
+    "Some libraries are too big to hide",
 ]
 # Slide 7: the adapter behind our own interface
 INVERSION_PROS = [
-    "The framework doesn't see the library: only the adapter is rebuilt",
-    "Tests use a fake instead of the library",
-    "Two adapters side by side: migrate step by step",
+    "Minimal product changes on a library swap: easier to build and test",
+    "Reusable frameworks and applications: they don't depend on the library",
 ]
 INVERSION_CONS = [
     "The interface must be designed up front; a wrong abstraction is expensive",
     "Harder to follow in the debugger; virtual calls, data conversions",
 ]
-TAKEAWAY = ["Swapping the library is cheap now.",
-            "But don't forget to test the whole application after every swap."]
+TAKEAWAY = ["Swapping becomes cheaper, not free:",
+            "one adapter is rewritten, the whole application is retested."]
 
 
-def pros_and_cons(s, x, y, w, h, pros, cons):
-    """Advantages and disadvantages as two bullet lists in one text box."""
-    rows = [[("Advantages", 18, ACCENT, BODY_FONT, True)]]
-    rows += [[(item, 16, INK, BODY_FONT, False)] for item in pros]
-    rows += [[("Disadvantages", 18, ACCENT, BODY_FONT, True)]]
-    rows += [[(item, 16, INK, BODY_FONT, False)] for item in cons]
+def bullet_list(s, x, y, w, h, head, items, head_size=20, size=18):
+    """Heading in ACCENT (bold) over a bullet list, in one text box."""
+    rows = [[(head, head_size, ACCENT, BODY_FONT, True)]]
+    rows += [[(item, size, INK, BODY_FONT, False)] for item in items]
     box = add_rich(s, x, y, w, h, rows, space_after=6)
-    for k, para in enumerate(box.text_frame.paragraphs):
-        if k == len(pros) + 1:
-            para.space_before = Pt(18)
-        elif k:
-            bullet(para, Inches(0.25))
-    box.name = "Advantages and disadvantages"
+    for para in box.text_frame.paragraphs[1:]:
+        bullet(para, Inches(0.25))
+    box.name = head
     return box
 
 
@@ -628,9 +657,10 @@ def slide_wrap(prs):
 
     # Advantages and disadvantages of the adapter
     px = rx + rw + I(0.3)
-    pros = pros_and_cons(s, px, TOP, M + CW - px, BOTTOM - TOP,
-                         ADAPTER_PROS, ADAPTER_CONS)
-    appear_on_click(s, with_isolation, pros)
+    pw, ph = M + CW - px, (BOTTOM - TOP) * 42 // 100
+    pros = bullet_list(s, px, TOP, pw, ph, "Advantages", ADAPTER_PROS)
+    cons = bullet_list(s, px, TOP + ph, pw, BOTTOM - TOP - ph, "Disadvantages", ADAPTER_CONS)
+    appear_on_click(s, pros, cons)
 
 
 def slide_inversion(prs):
@@ -674,16 +704,24 @@ def slide_inversion(prs):
     # Takeaway bar across the whole slide: isolation does not make testing local
     # in two lines like the motto on slide 2: the warning in ACCENT
     th = I(1.2)
-    stripe_card(s, M, BOTTOM - th, CW, th, ACCENT)
+    panel, bar = stripe_card(s, M, BOTTOM - th, CW, th, ACCENT)
     tx, tw, lh = M + I(0.12) + PAD, CW - I(0.12) - 2 * PAD, I(0.45)
-    add_text(s, tx, BOTTOM - th + I(0.15), tw, lh, TAKEAWAY[0],
-             size=BODY, color=INK, bold=True, anchor=MSO_ANCHOR.MIDDLE)
-    add_text(s, tx, BOTTOM - I(0.15) - lh, tw, lh, TAKEAWAY[1],
-             size=BODY, color=ACCENT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    first = add_text(s, tx, BOTTOM - th + I(0.15), tw, lh, TAKEAWAY[0],
+                     size=BODY, color=INK, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    second = add_text(s, tx, BOTTOM - I(0.15) - lh, tw, lh, TAKEAWAY[1],
+                      size=BODY, color=ACCENT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    takeaway = s.shapes.add_group_shape([panel, bar, first, second])
+    takeaway.name = "Takeaway"
 
+    # Advantages and disadvantages, one box per click
     px = bx + bw + I(0.4)
-    pros_and_cons(s, px, row[0], M + CW - px, BOTTOM - th - GAP - row[0],
-                  INVERSION_PROS, INVERSION_CONS)
+    pw, ph = M + CW - px, BOTTOM - th - GAP - row[0]
+    split = ph // 2
+    pros = bullet_list(s, px, row[0], pw, split, "Advantages", INVERSION_PROS,
+                       head_size=18, size=16)
+    cons = bullet_list(s, px, row[0] + split, pw, ph - split, "Disadvantages", INVERSION_CONS,
+                       head_size=18, size=16)
+    appear_on_click(s, pros, cons, takeaway)
 
 
 SLIDES = [slide_title, slide_product, slide_risks, slide_actions, slide_wrap,

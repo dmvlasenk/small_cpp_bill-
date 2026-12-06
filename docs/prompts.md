@@ -456,3 +456,156 @@ KNOW AND WATCH        PREVENT               MAKE CHANGE CHEAP
 ## 2026-12-06
 
 коммить
+
+## 2026-12-06
+
+SLIDE 4 ("What to do with the risk?")
+- Keep the title. Initially only the title is visible; the three column cards
+  (Know and watch / Prevent / Make change cheap) appear one per click, in this
+  order, each card (its group) as one object.
+- Prevent column: main bullet "Third-party evaluation process" plus three
+  indented sub-bullets, smaller than the main bullet (about 18 pt):
+  "License check", "Release history and maintainers",
+  "Exit cost: what a replacement would take".
+- Make change cheap column: bullets "Test automation", "CI/CD",
+  "Architecture changes", with an indented sub-bullet under the last one:
+  "Library isolation (next slides)".
+
+## 2026-12-06
+
+я проапдейтил презенташку. внеси изменения
+
+## 2026-12-06
+
+SLIDE 5 (Adapter pattern)
+- Diagrams on the left stay as they are and are visible from the start.
+- Replace the single right-hand text box by two text boxes, "Advantages" and
+  "Disadvantages", body text 18 pt (headings 20 pt bold, accent color).
+  Each appears on its own click (Advantages first, then Disadvantages).
+  Advantages (only these two):
+    - Replacing the library = rewriting one adapter
+    - One place shows how we use the library
+  Disadvantages (only these two):
+    - One more layer to write and maintain
+    - Works only if nobody bypasses the adapter
+  Remove the other bullets from the slide (they go into the speaker notes).
+
+## 2026-12-06
+
+SLIDE 6 (Dependency inversion)
+Redraw the left diagram, same style as slide 5:
+- Left column: "Applications" at the top. Below it a dashed-outline rounded
+  rectangle labelled "Framework" (about 3.4 in wide, 2.2 in tall, noticeably
+  smaller than a full-width box) with the box "Interface" INSIDE it, so the
+  interface visibly belongs to the framework.
+- Right column: "Adapter" on the same vertical level as "Interface", and
+  "Library" below the Adapter.
+- Arrows: Applications -> Framework (solid, ends at the container border);
+  Framework label -> Interface (solid, inside the container);
+  Applications -> Adapter (solid, routed along the top and down the right
+  side, label "creates"); Adapter -> Library (solid);
+  Adapter -> Interface: DASHED line with a hollow triangle at the Interface
+  end, label "implements" above the line; the line crosses the Framework
+  border. The current deck draws this triangle filled: replace it with a
+  hollow one (draw the triangle as a separate shape with no fill and an
+  outline, and end the dashed line at its base).
+- Only "Adapter" is red-tinted. Keep the legend: red square = "has to change
+  when the library changes".
+- Bottom banner text, two lines:
+  line 1 (dark, bold): "Swapping becomes cheaper, not free:"
+  line 2 (accent color): "one adapter is rewritten, the whole application is retested."
+- Right text: keep the current content, but split it into two text boxes,
+  "Advantages" and "Disadvantages", each appearing on its own click.
+
+## 2026-12-06
+
+пожалуй верни рисунок как было
+
+## 2026-12-06
+
+не нравятся мне адвантаджез. 
+при смене библиотеки у нас минимальные изменения в продукте (легче тестировать и собирать).
+increase the reusability of frameworks and applications 
+большая легкость тестирования за счет легкого внедрения фейк-импллементации.
+
+## 2026-12-06
+
+сделай единообразно первый и второй пункты а третий убери совсем
+
+## 2026-12-06
+
+в слайде пять адвантаджез по аналогии со слайдом 66: 
+- замена библиотеки дешевле: надо только переписать адаптер
+- можем заточить адаптер под наши нужды
+
+## 2026-12-06
+
+в дисадвантаджез можешь написать что ограниченная область применения
+
+## 2026-12-06
+
+оставь только лимитед скоуп. пусть потом спрашивают
+
+## 2026-12-06
+
+давай исправим на Some libraries are too big to hide
+
+## 2026-12-06
+
+давай слайд 7  пределаем. в третьем тейк\вей. что-нибудь вроде A swap can gets cheaper hind your interface, but it not free: an adapter should be maintainened.
+
+## 2026-12-06
+
+можем ее еще как-то улучшить?
+
+## 2026-12-06
+
+adapter is yours to maintain. - станная конструкция для иностранного уха. что-то пораспространенне
+
+## 2026-12-06
+
+переделай появление элементов в слайде 2. сразу показать только тайтл. первый щелчок - показываем надпись апликайшнс, ферд-патиз, дескпоп апп1 и пару фед партиз. надпись фреймворкс показать толькко когда мы покажем хотя бы одну из фреймворков.
+
+## 2026-12-06
+
+на слайде 3 изменить - ресерч после первого клика . плюс добавить вывод.
+
+## 2026-12-06
+
+смоти, на слайде мы говорим - это риск. дальше мы говорим - куча проектов не справляются. вывод - не так-то легко управляться этим риском
+
+## 2026-12-06
+
+подумай, как можно улучшить
+
+## 2026-12-06
+
+оставь только одну фразу  из серии менеджмент этих рисков - это сложный процесс.
+
+## 2026-12-06
+
+в верху тайтл говорит об одном риске, внизу - что их много. как сделать единообразно
+
+## 2026-12-06
+
+давай. и, может, в выводе написать какой риск?
+
+## 2026-12-06
+
+мне не нравится что плашки слева (лиценз ченж и вуллнерабилити и т.д. имеют оранжевую линию)
+
+## 2026-12-06
+
+в ресерче нам не нужно сколько проектов и что они на гитхабе. давай из серии investigated projects или что-то вроде того.
+
+## 2026-12-06
+
+попробуй еще названия терраформ, питон и т.д сделать не оранжевым.
+
+## 2026-12-06
+
+на шестом слайде вывод показывай только в самом конце, по отдельному клику
+
+## 2026-12-06
+
+коммить
