@@ -117,7 +117,7 @@ ppt/projects/<deck>/preview/NN.png     rendered slides (not in git)
 ```
 
 Decks: `modularization` (the bill program lecture) and `ThirdParties` (trial lecture
-"Managing Third-Party Dependencies in Long-Lived Software", 15 min, speaker notes in the deck).
+"Managing Third-Party Dependencies in Long-Lived Software", 15 min).
 To start a new deck, copy the `build.py` of an existing deck into a new folder; the `.pptx`
 is named after the folder.
 

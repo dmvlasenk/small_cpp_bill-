@@ -2,7 +2,7 @@
 "Managing Third-Party Dependencies in Long-Lived Software".
 
 Learning objective: you can classify a dependency risk and decide whether isolating
-the library helps. What the speaker says is in the speaker notes of every slide.
+the library helps.
 
 Usage:
   python ppt/projects/ThirdParties/build.py --slide 3   # rebuild only slide 3, keep the others as they are
@@ -12,7 +12,6 @@ The current deck is copied to ppt/projects/ThirdParties/backup/ before every wri
 Requires: python-pptx (pip install python-pptx)
 """
 
-import copy
 import sys
 from pathlib import Path
 
@@ -26,20 +25,6 @@ from pptx.oxml.ns import qn  # noqa: E402
 TALK = "Managing Third-Party Dependencies in Long-Lived Software"
 OBJECTIVE = ("You can classify a dependency risk and decide whether "
              "isolating the library helps.")
-
-
-def notes(slide, text):
-    """Speaker notes: what to say and which questions to expect."""
-    notes_slide = slide.notes_slide
-    if notes_slide.notes_text_frame is None:
-        # A deck saved by PowerPoint may have a notes master without a body placeholder:
-        # copy the notes body of another slide
-        for other in slide.part.package.presentation_part.presentation.slides:
-            if other.has_notes_slide and other.notes_slide.notes_placeholder is not None:
-                body = copy.deepcopy(other.notes_slide.notes_placeholder._element)
-                notes_slide.shapes._spTree.append(body)
-                break
-    notes_slide.notes_text_frame.text = text.strip()
 
 
 def slide_title(prs):
@@ -57,12 +42,11 @@ def slide_title(prs):
     add_text(s, x, I(1.8), CW - I(0.6), I(2.1), TALK,
              size=48, color=INK, font=HEAD_FONT, bold=True, anchor=MSO_ANCHOR.BOTTOM)
     add_text(s, x, I(4.15), CW - I(0.6), I(0.6),
-             "When a library becomes a risk, and when a wrapper helps",
+             "Choose, watch, isolate",
              size=BODY, color=MUTED)
     add_text(s, x, I(4.7), CW - I(0.6), I(0.4),
              "Dmitry Vlasenko · Trial lecture · 17 December 2026",
              size=SMALL, color=MUTED)
-    notes(s, "Short introduction: who I am, 15 minutes, one question in between.")
 
 
 # Application groups, left to right
@@ -241,28 +225,6 @@ def slide_product(prs):
                       size=BODY, color=ACCENT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
     depend.name = "Depend"
     appear_on_click(s, *clicks, motto, depend)
-    notes(s, """
-Imagine a long-lived enterprise product: about thirty years, tens of millions of lines of code.
-Build it up click by click:
-1. Desktop App 1 with a couple of third-party libraries.
-2. Desktop App 2 with a few more.
-3. Desktop App 3 together with the core and the desktop framework: the desktop apps
-   are built on them, and they bring many more libraries.
-4. The online part: two online apps on the online and the core framework,
-   with their own libraries.
-5. The motto: millions of lines we wrote, built on dozens of libraries we didn't.
-6. We don't own them, but we depend on them. This leads to the next slide:
-   dependencies.
-
-The applications use third-party libraries directly as well, not only through
-the frameworks.
-
-Main idea: we cannot program everything ourselves. Large enterprise applications
-are built on third-party libraries.
-
-The 3D toolkit, JSON and the database are the three cases of this talk.
-Question to the audience: "What can go wrong with a library?"
-""")
 
 
 # (library, what happened, question it raises)
@@ -297,44 +259,33 @@ def slide_cases(prs):
         [(OBJECTIVE, BODY, INK, BODY_FONT, True)],
     ], space_after=6)
     box.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-    notes(s, """
-Three cases from a product that has been developed for about thirty years:
-- 3D visualization: the toolkit lost its support.
-- RapidJSON: an update of the library.
-- Database: the license changed. Wording: "The license of our database changed. The company
-  was not willing to accept the legal risk, so we stayed on the last version under the old
-  license and later moved to a relational database."
-  Do not name the product, the industry or the employer. Do not claim that we fell under
-  the new license.
-
-Question to the audience: "What can go wrong with a library?"
-Then read the learning objective.
-""")
 
 
-# (risk, what it means for you)
+# (risk, what it means for you, known examples)
 RISKS = [
-    ("License change", "New terms you cannot accept"),
-    ("End of support", "No fixes, no new platforms"),
-    ("Vulnerability", "You have to update now"),
-    ("Breaking change", "The update breaks your code"),
+    ("License change", "New terms you cannot accept", "Terraform, MongoDB"),
+    ("End of support", "No fixes, no new platforms", "Python 2"),
+    ("Vulnerability", "You have to update now", "Nginx2root, PHP2Shell"),
+    ("Breaking change", "The update breaks your code", "AngularJS → Angular 2"),
 ]
 
 
 def slide_risks(prs):
-    """Minutes 3-5: four kinds of risk on the left, one number from research on the right."""
+    """Minutes 3-5: four kinds of risk with known examples on the left, one number from research on the right."""
     s = new_slide(prs, "Dependencies are a permanent risk")
     I = Inches
     gw = I(7.6)
     rw, rh = (gw - GAP) // 2, (BOTTOM - TOP - GAP) // 2
-    for i, (risk, meaning) in enumerate(RISKS):
+    for i, (risk, meaning, examples) in enumerate(RISKS):
         rx = M + (i % 2) * (rw + GAP)
         ry = TOP + (i // 2) * (rh + GAP)
         stripe_card(s, rx, ry, rw, rh, ACCENT, stripe=I(0.1))
-        add_text(s, rx + I(0.1) + PAD, ry + PAD, rw - I(0.1) - 2 * PAD, I(0.6), risk,
+        tx, tw = rx + I(0.1) + PAD, rw - I(0.1) - 2 * PAD
+        add_text(s, tx, ry + PAD, tw, I(0.6), risk,
                  size=28, color=INK, font=HEAD_FONT, bold=True)
-        add_text(s, rx + I(0.1) + PAD, ry + rh - PAD - I(0.9), rw - I(0.1) - 2 * PAD, I(0.9),
-                 meaning, size=BODY, color=MUTED, anchor=MSO_ANCHOR.BOTTOM)
+        add_text(s, tx, ry + PAD + I(0.7), tw, I(0.9), meaning, size=BODY, color=INK)
+        add_text(s, tx, ry + rh - PAD - I(0.45), tw, I(0.45), examples,
+                 size=BODY, color=ACCENT, anchor=MSO_ANCHOR.BOTTOM)
 
     nx = M + gw + GAP
     nw = M + CW - nx
@@ -350,14 +301,6 @@ def slide_risks(prs):
     add_text(s, nx + PAD, TOP + nh - PAD - I(0.9), nw - 2 * PAD, I(0.9),
              "Kula et al., Empirical Software Engineering, 2018 (open-source projects)",
              size=LABEL, color=MUTED, anchor=MSO_ANCHOR.BOTTOM)
-    notes(s, """
-Every dependency carries these four risks for as long as the product lives.
-
-Kula et al. 2018: 81.5 % of the studied systems keep outdated dependencies.
-These are open-source projects, not industrial products. https://arxiv.org/abs/1709.04621
-
-"In our product we aimed at: update a library within one week, replace it within six months."
-""")
 
 
 CODE_LINE = Inches(0.33)    # height of one code line at 18 pt
@@ -417,28 +360,6 @@ def slide_isolate(prs):
         [("RapidJsonWriter implements it (adapter) and is injected into the application.",
           SMALL, MUTED, BODY_FONT, False)],
     ], space_after=14)
-    notes(s, """
-Before: the RapidJSON allocator leaks into every line of the application.
-After: the application talks to our interface JsonWriter; RapidJsonWriter is the adapter.
-
-Background: information hiding (Parnas 1972), Ports & Adapters (Cockburn),
-dependency injection.
-- The application does not depend on the implementation.
-- The old and the new implementation pass the same tests; tests use a fake writer.
-- Pitfall: with an overload set(..., bool), the literal in set("name", "x") picks bool;
-  then a const char* overload is needed as well.
-
-Question to the audience: "What did we lose by hiding the allocator?"
-
-Prepared answers:
-- The allocator: memory pools, performance. Was it important for us?
-- "Is this hexagonal architecture or just dependency inversion?" One interface with
-  injection is dependency inversion; hexagonal means the whole environment of the core
-  is isolated like this.
-- Cost of virtual calls in hot loops.
-
-TODO: compile the code against our RapidJSON version.
-""")
 
 
 # Risk matrix: rows = probability, columns = loss
@@ -516,33 +437,14 @@ def slide_matrix(prs):
     rule.name = "Rule"
 
     appear_on_click(s, isolate, rule)
-    notes(s, """
-Two minutes of discussion in pairs: place the three events in the matrix.
-Then go through them together.
-
-Click 1: the arrow "Isolate". Isolation keeps the probability, it lowers the loss.
-
-Questions after the discussion:
-- "What would put a library into the Avoid quadrant?"
-  Answer: "If we doubt that a library will be around for long, we do not let it into
-  the framework." A framework increases the loss; in one application behind a wrapper
-  it is already "Reduce".
-- "Would a wrapper have saved us with the database?"
-  Partly: moving to a relational database changes the data model, transactions, queries.
-
-Signs that a library will live long: who maintains it, release frequency,
-how fast issues are closed, whether there are alternatives.
-
-Click 2: "A wrapper does not make a problem less likely. It makes it cheaper."
-""")
 
 
 TAKEAWAYS = [
     ("You depend on code you don't own",
      "Every library stays with the product for years: license, support, "
      "security and updates come with it."),
-    ("Choose less, notice early",
-     "A small, well-chosen stack. A register, checks in CI and small regular updates."),
+    ("Manage the dependency risk",
+     "Watch, prevent, and make changes cheap."),
     ("Isolate what you may have to replace",
      "Behind your own interface a swap is cheap. Still test the whole application."),
 ]
@@ -569,19 +471,16 @@ def slide_summary(prs):
         card.name = f"Takeaway {i + 1}"
         cards.append(card)
     appear_on_click(s, *cards)
-    notes(s, """
-Three sentences to remember, one per click.
 
-1. We don't own the libraries, but we depend on them for as long as the product lives.
-   License, end of support, vulnerabilities and breaking changes come with every one of them.
-2. Fewer dependencies, chosen with care, lower the probability. A register, CI checks and
-   small regular updates make sure we notice early and can react.
-3. Where a library may have to be replaced, put it behind our own interface: the framework
-   depends on the interface, the adapter is the only part that knows the library.
-   A swap is cheap, but the whole application is still tested.
 
-Then: questions.
-""")
+# slide_cases, slide_isolate and slide_matrix are not in the deck for now
+# (what to do, its key points); one card per action
+ACTIONS = [
+    ("Know and watch", ["Dependency register",
+                        "Automatic vulnerability and license checks"]),
+    ("Prevent", ["Third-party evaluation process"]),
+    ("Make change cheap", ["Test automation", "CI/CD", "Architecture changes"]),
+]
 
 
 def bullet(para, indent=Inches(0.35)):
@@ -598,85 +497,28 @@ def bullet(para, indent=Inches(0.35)):
         pPr.append(el)
 
 
-def two_cards(prs, title, cards_data):
-    """Two cards with heading, subline and bullets; the right card appears on click."""
-    s = new_slide(prs, title)
+def slide_actions(prs):
+    """What to do: three actions side by side; cards 2-3 appear on click."""
+    s = new_slide(prs, "What to do with the risk?")
     I = Inches
-    cw, ch = (CW - GAP) // 2, BOTTOM - TOP
+    cw, ch = (CW - 2 * GAP) // 3, BOTTOM - TOP
     stripe = I(0.12)
     cards = []
-    for i, (head, sub, items) in enumerate(cards_data):
+    for i, (head, items) in enumerate(ACTIONS):
         cx = M + i * (cw + GAP)
         tx, tw = cx + stripe + PAD, cw - stripe - 2 * PAD
         panel, bar = stripe_card(s, cx, TOP, cw, ch, ACCENT, stripe=stripe)
-        title = add_text(s, tx, TOP + PAD, tw, I(0.6), head,
-                         size=28, color=INK, font=HEAD_FONT, bold=True)
-        subtitle = add_text(s, tx, TOP + PAD + I(0.6), tw, I(0.45), sub,
-                            size=SMALL, color=MUTED)
-        body = add_rich(s, tx, TOP + PAD + I(1.35), tw, ch - 2 * PAD - I(1.35),
+        title = add_text(s, tx, TOP + PAD, tw, I(1.4), head,
+                         size=32, color=INK, font=HEAD_FONT, bold=True)
+        body = add_rich(s, tx, TOP + PAD + I(1.6), tw, ch - 2 * PAD - I(1.6),
                         [[(item, BODY, INK, BODY_FONT, False)] for item in items],
-                        space_after=14)
+                        space_after=8)
         for para in body.text_frame.paragraphs:
             bullet(para)
-        card = s.shapes.add_group_shape([panel, bar, title, subtitle, body])
+        card = s.shapes.add_group_shape([panel, bar, title, body])
         card.name = head
         cards.append(card)
-    appear_on_click(s, cards[1])
-    return s
-
-
-def slide_stack(prs):
-    """What to do, part 1: keep the tech stack small and chosen with care."""
-    s = two_cards(prs, "What to do (1): watch your tech stack", STACK)
-    notes(s, """
-After the risks: what can we do? Part 1 happens before a library is in the product.
-
-Left: fewer dependencies, so fewer things can go wrong.
-- A library only pays off if writing and maintaining the code ourselves costs clearly more.
-- Two libraries for one job (two JSON parsers, two loggers) double the risk without benefit.
-- Every library brings its own dependencies: we inherit their risks too.
-
-Click: choose carefully, so a problem becomes less likely.
-- License: checked before the library is added, not when the lawyer calls.
-- Maintainer: one person (bus factor), a community or a company; release frequency shows if it is alive.
-- Open standards and formats: data stays readable without the library, a way out exists.
-- Alternatives: if there is none, leaving is expensive.
-
-Transition: this lowers the probability. But a risk never goes to zero: part 2.
-""")
-
-
-REACT = [
-    ("Notice early", "Know what you have and what changed", [
-        "Dependency register: version, owner, where it is used.",
-        "Automatic vulnerability and license checks in CI.",
-    ]),
-    ("Be ready to react", "Keep every change small and controlled", [
-        "Small regular updates instead of rare big jumps.",
-        "Pinned versions and our own copy of the packages: "
-        "the build needs no one else's server.",
-        "Critical vendors: a support contract or source code escrow.",
-    ]),
-]
-
-
-def slide_react(prs):
-    """What to do, part 2: notice problems early and react in time."""
-    s = two_cards(prs, "What to do (2): notice early, react in time", REACT)
-    notes(s, """
-Part 1 lowers the probability. Part 2: when it happens anyway, we notice it early and can react.
-
-Left: notice early.
-- Register: for every library the version, an owner in the team and where it is used.
-  Without it, the first question after a security alert is "do we even use this?"
-- CI checks vulnerabilities and licenses on every build, not once a year.
-
-Click: be ready to react.
-- Small regular updates: each step is cheap and testable. Rare big jumps become projects.
-- Pinned versions and our own mirror: the build is reproducible and does not break
-  when a package server is down or a package is removed.
-- Critical vendors: a support contract, or source code escrow if the vendor goes away.
-""")
+    appear_on_click(s, *cards[1:])
 
 
 def layer(s, x, y, w, h, text, red=False):
@@ -736,7 +578,7 @@ def pros_and_cons(s, x, y, w, h, pros, cons):
 
 def slide_wrap(prs):
     """What to do, part 3: isolate the library behind an adapter."""
-    s = new_slide(prs, "What to do (3): isolate the library")
+    s = new_slide(prs, "Isolate the library: Adapter pattern")
     I = Inches
     bh, step = I(0.62), I(1.0)
     row = [TOP + I(0.65) + k * step for k in range(5)]
@@ -789,33 +631,12 @@ def slide_wrap(prs):
     pros = pros_and_cons(s, px, TOP, M + CW - px, BOTTOM - TOP,
                          ADAPTER_PROS, ADAPTER_CONS)
     appear_on_click(s, with_isolation, pros)
-    notes(s, """
-Part 3: the risk cannot be avoided, but its impact can be limited.
-
-Left: without isolation, applications and framework call the library directly.
-A breaking change or a replacement touches all of them (red).
-
-Click: with isolation, only the adapter knows the library. It implements an interface
-that belongs to us and is designed for our needs (dependency inversion); the adapter is
-injected at startup (dependency injection). Only the adapter changes.
-
-Click: advantages and disadvantages.
-+ A library change touches only the adapter code; one place shows how we use the library;
-  a replacement means rewriting one adapter.
-- One more layer; features the adapter does not offer are out of reach;
-  it works only if nobody calls the library directly (needs review or include rules).
-- The framework still knows the adapter class, and the adapter header usually includes
-  the library headers: after a library update everything is rebuilt and retested.
-  Next slide: how to cut this dependency.
-
-Example: RapidJSON behind a JsonWriter interface, json.set("name", name).
-""")
 
 
 def slide_inversion(prs):
     """Dependency inversion: the framework depends on our interface,
     the adapter implements it and is the only part that knows the library."""
-    s = new_slide(prs, "Dependency inversion")
+    s = new_slide(prs, "Isolate the library: Dependency inversion pattern")
     I = Inches
     bw, bh = I(3.0), I(0.62)
     ax, bx = M + I(0.4), M + I(4.9)
@@ -863,41 +684,9 @@ def slide_inversion(prs):
     px = bx + bw + I(0.4)
     pros_and_cons(s, px, row[0], M + CW - px, BOTTOM - th - GAP - row[0],
                   INVERSION_PROS, INVERSION_CONS)
-    notes(s, """
-The same isolation, now with the arrows as they are in the code.
-
-- The framework depends only on the interface. The interface belongs to us
-  and is designed for our needs.
-- The adapter implements the interface and is the only part that knows the library.
-- The application creates the adapter and passes it to the framework
-  (dependency injection).
-
-Dependency inversion: the dependency between our code and the library points from
-the adapter to our interface, not from our code to the library.
-Replacing the library = a new adapter + one line in the application.
-
-Advantages over the plain adapter:
-+ The framework includes only our interface: a library update rebuilds only the adapter.
-+ Tests give the framework a fake, no library needed.
-+ Old and new adapter can live side by side: migrate one feature at a time.
-Disadvantages:
-- The interface has to be designed before we know all needs; a wrong abstraction is expensive.
-- One more indirection: harder to follow in the debugger; virtual calls and data conversions
-  (measure before worrying; prefer coarse operations like write(document)).
-
-Takeaway (bar at the bottom): swapping the library is cheap now,
-but after every swap the whole application is tested.
-After a library update the whole product is still retested; this is not a disadvantage
-of isolation, it is true with or without it.
-- Library types in the interface destroy the isolation.
-
-What isolation does NOT solve: the license (the library still ships with the product),
-vulnerabilities (we still have to update), data formats the library has already written.
-Isolation limits the impact of a change; it does not remove license or security risks.
-""")
 
 
-SLIDES = [slide_title, slide_product, slide_risks, slide_stack, slide_react, slide_wrap,
+SLIDES = [slide_title, slide_product, slide_risks, slide_actions, slide_wrap,
           slide_inversion, slide_summary]
 
 
