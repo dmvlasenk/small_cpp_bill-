@@ -12,19 +12,28 @@ from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.oxml.ns import qn
 from pptx.util import Emu, Inches, Pt
 
-# Palette
-INK = RGBColor(0x1F, 0x23, 0x2B)        # main text
-MUTED = RGBColor(0x6B, 0x70, 0x7A)      # labels
-ACCENT = RGBColor(0xC9, 0x64, 0x42)     # terracotta accent
-CARD = RGBColor(0xF3, 0xF4, 0xF6)       # light card background
+# Palette: white slides, light blue cards with a blue border, dark blue accent.
+# Every text colour meets WCAG AA (>= 4.5:1) on the background and on the cards.
+# Boxes affected by a change (RED, RED_BG) are filled dark blue with white text (10.2:1):
+# against the light blue cards they differ by lightness, which every kind of colour
+# blindness keeps.
+INK = RGBColor(0x1F, 0x1F, 0x1F)        # main text
+MUTED = RGBColor(0x4A, 0x50, 0x5C)      # labels, examples: 7.3:1 on cards
+ACCENT = RGBColor(0x07, 0x42, 0x79)     # dark blue accent: 9.2:1 on cards
+CARD = RGBColor(0xED, 0xF4, 0xFC)       # light blue card
+CARD_LINE = RGBColor(0x8D, 0xB4, 0xDE)  # card border
 CODE_BG = RGBColor(0x1E, 0x1E, 0x24)    # dark code panel background
 CODE_FG = RGBColor(0xE6, 0xE6, 0xE6)
 CODE_DIM = RGBColor(0x9A, 0x9F, 0xA8)
-WHITE = RGBColor(0xFF, 0xFF, 0xFF)
-PASS_GREEN = RGBColor(0x7B, 0xC4, 0x7F)
-LINE = RGBColor(0x4A, 0x50, 0x5C)       # diagram edges
-RED = RGBColor(0xC6, 0x28, 0x28)        # "affected by a change" highlight
-RED_BG = RGBColor(0xFD, 0xEC, 0xEA)     # light fill of highlighted boxes
+CODE_ACCENT = RGBColor(0x8C, 0xC2, 0xF2)  # accent on the dark code panel: 8.8:1
+WHITE = RGBColor(0xFF, 0xFF, 0xFF)      # slide background
+PASS_GREEN = RGBColor(0x7B, 0xC4, 0x7F)  # "passed" on the dark code panel
+OK_GREEN = RGBColor(0x2F, 0x7A, 0x3A)   # "good" on white: 5.3:1
+LINE = RGBColor(0x4F, 0x4A, 0x44)       # diagram edges
+RED = ACCENT                            # "affected by a change": border
+RED_BG = ACCENT                         # and fill
+HL_TEXT = WHITE                         # and text
+HL_DESC = RGBColor(0xDD, 0xE8, 0xF5)    # and smaller text: 8.2:1 on the fill
 
 HEAD_FONT = "Cambria"
 BODY_FONT = "Calibri"
@@ -45,6 +54,10 @@ BOTTOM = Inches(7.0)            # content ends above the slide number
 PAD = Inches(0.25)              # inner padding of panels
 GAP = Inches(0.25)              # gap between panels
 HEADER = Inches(0.55)           # panel header line incl. space below it
+CARD_BORDER = Pt(1)
+HL_BORDER = Pt(2.5)             # border of boxes affected by a change
+CARD_RADIUS = Inches(0.3)       # corner radius of large cards
+BOX_RADIUS = Inches(0.1)        # of small boxes
 
 
 def no_margins(tf):
@@ -89,16 +102,23 @@ def add_rich(slide, x, y, w, h, rows, *, space_after=4):
 
 
 def add_panel(slide, x, y, w, h, fill):
+    """Rounded panel; cards (CARD fill) get a thin blue border."""
     shape = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, x, y, w, h)
     shape.adjustments[0] = 0.03
     shape.fill.solid()
     shape.fill.fore_color.rgb = fill
     shape.line.fill.background()
     shape.shadow.inherit = False
+    if fill in (CARD, RED_BG):
+        radius = CARD_RADIUS if min(w, h) >= Inches(1) else BOX_RADIUS
+        shape.adjustments[0] = radius / min(w, h)
+    if fill == CARD:
+        shape.line.color.rgb = CARD_LINE
+        shape.line.width = CARD_BORDER
     return shape
 
 
-def panel_header(slide, x, y, w, label, label_color, name=None, name_color=ACCENT,
+def panel_header(slide, x, y, w, label, label_color, name=None, name_color=CODE_ACCENT,
                  name_font=MONO_FONT):
     """One header line at the top of a panel: 'LABEL  name'. Returns where content starts."""
     row = [(label, LABEL, label_color, BODY_FONT, True)]
@@ -142,15 +162,15 @@ def new_slide(prs, title):
 
 def code_lines(slide, x, y, w, h, lines, *, size=CODE, highlight_last_field=False,
                separators=("; ",)):
-    """Numbered monospace lines; optionally colour the field after the last separator
-    with ACCENT."""
+    """Numbered monospace lines on a code panel; optionally colour the field after the
+    last separator with CODE_ACCENT."""
     rows = []
     for i, line in enumerate(lines):
         row = [(f"{i + 1}  ", size, CODE_DIM, MONO_FONT, False)]
         cut = max(line.rfind(sep) + len(sep) if sep in line else -1 for sep in separators)
         if highlight_last_field and cut > 0:
             row += [(line[:cut], size, CODE_FG, MONO_FONT, False),
-                    (line[cut:], size, ACCENT, MONO_FONT, True)]
+                    (line[cut:], size, CODE_ACCENT, MONO_FONT, True)]
         else:
             row.append((line, size, CODE_FG, MONO_FONT, False))
         rows.append(row)
@@ -162,16 +182,17 @@ def class_box(slide, x, y, w, h, name, description=(), *, wrap=True, red=False,
     """Class box: the class name and, below it, smaller description lines.
     red: highlighted as affected by a change; accent: highlighted as the new key part."""
     box = add_panel(slide, x, y, w, h, RED_BG if red else CARD)
+    box.adjustments[0] = BOX_RADIUS / min(w, h)   # same corners on every class box
     if red or accent:
         box.line.color.rgb = RED if red else ACCENT
-        box.line.width = Pt(3)
+        box.line.width = HL_BORDER
     tf = box.text_frame
     tf.word_wrap = wrap
     tf.vertical_anchor = MSO_ANCHOR.MIDDLE
     tf.margin_left = tf.margin_right = Inches(0.08)
-    name_color = RED if red else ACCENT if accent else INK
+    name_color = HL_TEXT if red else ACCENT if accent else INK
     rows = [(name, 18, name_color, MONO_FONT, True)]
-    rows += [(line, 15, MUTED, BODY_FONT, False) for line in description]
+    rows += [(line, 15, HL_DESC if red else MUTED, BODY_FONT, False) for line in description]
     for i, (text, size, color, font, bold) in enumerate(rows):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
         p.alignment = PP_ALIGN.CENTER
@@ -246,17 +267,6 @@ def appear_on_click(slide, *shapes):
     if anchor is None:
         anchor = sld.find(qn("p:cSld"))
     anchor.addnext(timing)
-
-
-def stripe_card(slide, x, y, w, h, color, stripe=Inches(0.12)):
-    """Light card with a coloured stripe on the left. Returns (panel, stripe)."""
-    panel = add_panel(slide, x, y, w, h, CARD)
-    bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, x, y, stripe, h)
-    bar.fill.solid()
-    bar.fill.fore_color.rgb = color
-    bar.line.fill.background()
-    bar.shadow.inherit = False
-    return panel, bar
 
 
 def flow(slide, x, y, w, boxes, box_h, step_h):

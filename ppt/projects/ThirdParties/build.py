@@ -23,41 +23,7 @@ from deck_style import *  # noqa: E402,F403
 from pptx.enum.dml import MSO_LINE  # noqa: E402
 from pptx.oxml.ns import qn  # noqa: E402
 
-import deck_style  # noqa: E402
-
-# This deck's own palette: white slides, light yellow cards with a yellow border.
-# Yellow is used only for borders and fills, never for text: on white it reaches 1.7:1.
-# Accent text is a dark orange instead; every text colour meets WCAG AA (>= 4.5:1) on the
-# background and on the cards. The "has to change" highlight is blue: blue/orange stays
-# distinct under protanopia, deuteranopia and tritanopia, and highlighted boxes also get
-# a thicker border and bold text, so they do not rely on colour alone.
-# Shared helpers read these names from deck_style at call time, so set them there as well.
-WHITE = deck_style.WHITE = RGBColor(0xFF, 0xFF, 0xFF)    # slide background
-CARD = deck_style.CARD = RGBColor(0xFF, 0xFA, 0xEB)      # pale cream card
-YELLOW = RGBColor(0xE9, 0xB9, 0x49)                      # card borders, decoration only
-INK = deck_style.INK = RGBColor(0x1F, 0x1F, 0x1F)        # text
-MUTED = deck_style.MUTED = RGBColor(0x4A, 0x50, 0x5C)    # labels, examples: 7.8:1 on cards
-LINE = deck_style.LINE = RGBColor(0x4F, 0x4A, 0x44)      # diagram edges
-ACCENT = deck_style.ACCENT = RGBColor(0xB4, 0x53, 0x09)  # dark orange: accent text
-RED = deck_style.RED = RGBColor(0x0B, 0x5F, 0xA5)        # highlight "has to change": blue
-RED_BG = deck_style.RED_BG = RGBColor(0xE2, 0xED, 0xF8)  # light blue fill of highlighted boxes
-HL_BORDER = Pt(2.5)                                      # border of highlighted boxes
-CARD_BORDER = Pt(1)
-CARD_RADIUS = Inches(0.3)                                # corner radius of large cards
-BOX_RADIUS = Inches(0.1)                                 # of small diagram boxes
-
-
-def add_panel(slide, x, y, w, h, fill):
-    """deck_style.add_panel with round corners; cards (CARD fill) get a yellow border."""
-    shape = deck_style.add_panel(slide, x, y, w, h, fill)
-    if fill in (CARD, RED_BG):
-        radius = CARD_RADIUS if min(w, h) >= Inches(1) else BOX_RADIUS
-        shape.adjustments[0] = radius / min(w, h)
-    if fill == CARD:
-        shape.line.color.rgb = YELLOW
-        shape.line.width = CARD_BORDER
-    return shape
-
+# Palette, cards and highlight colours come from deck_style (shared with the other decks).
 
 TALK = "Managing Third-Party Dependencies in Long-Lived Software"
 OBJECTIVE = ("You can classify a dependency risk and decide whether "
@@ -379,7 +345,7 @@ CODE_LINE = Inches(0.33)    # height of one code line at 18 pt
 def code_panel(s, x, y, w, h, label, lines, name=None, name_font=MONO_FONT, size=18):
     """Dark panel with a header line and monospace lines without line numbers."""
     add_panel(s, x, y, w, h, CODE_BG)
-    cy = panel_header(s, x, y, w, label, CODE_DIM, name, name_color=ACCENT,
+    cy = panel_header(s, x, y, w, label, CODE_DIM, name,
                       name_font=name_font)
     pad = Inches(0.2)
     box = add_rich(s, x + pad, cy, w - 2 * pad, y + h - cy,
@@ -469,7 +435,7 @@ def slide_matrix(prs):
             avoid = name == "Avoid"
             add_panel(s, cx, ry, cell_w, cell_h, RED_BG if avoid else CARD)
             add_text(s, cx, ry + I(0.3), cell_w, I(0.6), name, size=28,
-                     color=RED if avoid else INK, font=HEAD_FONT, bold=True,
+                     color=HL_TEXT if avoid else INK, font=HEAD_FONT, bold=True,
                      align=PP_ALIGN.CENTER)
             cells[name] = (cx, ry)
 
@@ -618,13 +584,14 @@ def slide_actions(prs):
 def layer(s, x, y, w, h, text, red=False):
     """Layer box of the isolation diagram; red: has to change when the library changes."""
     box = add_panel(s, x, y, w, h, RED_BG if red else CARD)
-    box.line.color.rgb = RED if red else MUTED
-    box.line.width = HL_BORDER if red else Pt(1.25)
+    box.adjustments[0] = BOX_RADIUS / min(w, h)
+    box.line.color.rgb = RED_BG if red else MUTED
+    box.line.width = Pt(1.25)
     tf = box.text_frame
     tf.vertical_anchor = MSO_ANCHOR.MIDDLE
     p = tf.paragraphs[0]
     p.alignment = PP_ALIGN.CENTER
-    add_run(p, text, 22, RED if red else INK, bold=red)
+    add_run(p, text, 22, WHITE if red else INK, bold=red)
     return box
 
 
@@ -681,8 +648,7 @@ def slide_wrap(prs):
     line(s, lane, row[0] + bh // 2, lane, row[3] + bh // 2)
     arrow(s, lane, row[3] + bh // 2, lx, row[3] + bh // 2)
     key = add_panel(s, lx, row[4] + I(0.12), I(0.32), I(0.32), RED_BG)
-    key.line.color.rgb = RED
-    key.line.width = HL_BORDER
+    key.adjustments[0] = 0.25
     add_text(s, lx + I(0.5), row[4] + I(0.08), I(4), I(0.4),
              "has to change when the library changes", size=LABEL, color=MUTED)
 
@@ -745,8 +711,7 @@ def slide_inversion(prs):
     # Legend on the level of the library row, below the interface
     ky = row[3] + (bh - I(0.32)) // 2
     key = add_panel(s, ax, ky, I(0.32), I(0.32), RED_BG)
-    key.line.color.rgb = RED
-    key.line.width = HL_BORDER
+    key.adjustments[0] = 0.25
     add_text(s, ax + I(0.5), ky - I(0.04), I(3.6), I(0.4),
              "has to change when the library changes", size=LABEL, color=MUTED)
 

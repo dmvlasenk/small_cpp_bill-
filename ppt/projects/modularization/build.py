@@ -133,16 +133,10 @@ CTEST_NAMES = [
 def slide_tests(prs):
     s = new_slide(prs, "Automatisch generierte Tests: alles grün")
 
-    # Main message: light card with a thin accent stripe on the left
+    # Main message: light card
     bh = Inches(1.0)
-    stripe = Inches(0.12)
     add_panel(s, M, BOTTOM - bh, CW, bh, CARD)
-    bar = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, M, BOTTOM - bh, stripe, bh)
-    bar.fill.solid()
-    bar.fill.fore_color.rgb = ACCENT
-    bar.line.fill.background()
-    bar.shadow.inherit = False
-    box = s.shapes.add_textbox(M + stripe + PAD, BOTTOM - bh, CW - stripe - 2 * PAD, bh)
+    box = s.shapes.add_textbox(M + PAD, BOTTOM - bh, CW - 2 * PAD, bh)
     tf = box.text_frame
     tf.word_wrap = True
     tf.vertical_anchor = MSO_ANCHOR.MIDDLE
@@ -233,12 +227,12 @@ def slide_integration(prs):
     # FAIL group (bottom): one line per case, bad input and the expected warning
     fy = TOP + sh + GAP
     add_panel(s, M, fy, CW, BOTTOM - fy, CODE_BG)
-    y = panel_header(s, M, fy, CW, "FEHLER", ACCENT,
+    y = panel_header(s, M, fy, CW, "FEHLER", CODE_ACCENT,
                      "ungültige Zeile → erwartete Warnung + erwartete Rechnung ohne die Zeile",
                      name_color=WHITE, name_font=BODY_FONT)
     width = max(len(bad) for bad, _ in FAIL_CASES) + 2
     rows = [[(bad.ljust(width), CODE, CODE_FG, MONO_FONT, False),
-             (warning, CODE, ACCENT, MONO_FONT, True)]
+             (warning, CODE, CODE_ACCENT, MONO_FONT, True)]
             for bad, warning in FAIL_CASES]
     add_rich(s, M + PAD, y, CW - 2 * PAD, BOTTOM - PAD - y, rows, space_after=6)
 
@@ -300,7 +294,7 @@ def api_column(slide, x, y, w, h, headers, size=15):
     no_margins(tf)
     first = True
     for header, classes in headers:
-        rows = [(header, ACCENT, True, 6)]
+        rows = [(header, CODE_ACCENT, True, 6)]
         for cls, members in classes:
             rows.append((f"class {cls}", CODE_DIM, True, 0))
             rows += [(f"  {m}", CODE_FG, False, 0) for m in members]
@@ -443,16 +437,10 @@ def slide_reasons(prs):
     ty = by + I(0.4)
     th = my - GAP - ty
     tw = (CW - 2 * GAP) // 3
-    stripe = I(0.1)
     for i, (key, title) in enumerate(TICKETS):
         tx = M + i * (tw + GAP)
         add_panel(s, tx, ty, tw, th, CARD)
-        bar = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, tx, ty, stripe, th)
-        bar.fill.solid()
-        bar.fill.fore_color.rgb = ACCENT
-        bar.line.fill.background()
-        bar.shadow.inherit = False
-        cx, cw = tx + stripe + PAD, tw - stripe - 2 * PAD
+        cx, cw = tx + PAD, tw - 2 * PAD
         add_text(s, cx, ty + PAD, cw, I(0.3), key, size=LABEL, color=MUTED,
                  font=MONO_FONT, bold=True)
         chip_w = I(0.95)
@@ -473,12 +461,7 @@ def slide_reasons(prs):
 
     # Bottom: the conclusion with the term "hohe Kopplung", shown on click
     panel = add_panel(s, M, my, CW, msg_h, CARD)
-    bar = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, M, my, I(0.12), msg_h)
-    bar.fill.solid()
-    bar.fill.fore_color.rgb = RED
-    bar.line.fill.background()
-    bar.shadow.inherit = False
-    tb = add_rich(s, M + I(0.12) + PAD, my, CW - I(0.12) - 2 * PAD, msg_h, [[
+    tb = add_rich(s, M + PAD, my, CW - 2 * PAD, msg_h, [[
         ("PeopleGroup", BODY, INK, MONO_FONT, True),
         (" und ", BODY, INK, BODY_FONT, True),
         ("DeviationReport", BODY, INK, MONO_FONT, True),
@@ -488,7 +471,7 @@ def slide_reasons(prs):
         ("Bei jeder Änderung müssen wir beide ändern.", 20, MUTED, BODY_FONT, False),
     ]], space_after=2)
     tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-    conclusion = s.shapes.add_group_shape([panel, bar, tb])
+    conclusion = s.shapes.add_group_shape([panel, tb])
     conclusion.name = "Conclusion"
     appear_on_click(s, conclusion)
 
@@ -528,8 +511,8 @@ def slide_why(prs):
         class_box(s, cx, y, cw, ch, name, red=True)
     for i, ((key, _), title) in enumerate(zip(TICKETS, TICKET_SHORT)):
         ty = ty0 + i * (th + tgap)
-        stripe_card(s, M, ty, tw, th, ACCENT, stripe=I(0.08))
-        add_rich(s, M + I(0.08) + I(0.15), ty, tw - I(0.08) - I(0.25), th, [
+        add_panel(s, M, ty, tw, th, CARD)
+        add_rich(s, M + I(0.2), ty, tw - I(0.35), th, [
             [(key, LABEL, MUTED, MONO_FONT, True)],
             [(title, 18, INK, BODY_FONT, True)],
         ], space_after=2).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
@@ -551,14 +534,14 @@ def slide_why(prs):
         ], space_after=2)
 
     # Bottom: the conclusion, shown on click
-    panel, bar = stripe_card(s, M, my, CW, msg_h, RED)
-    tb = add_rich(s, M + I(0.12) + PAD, my, CW - I(0.12) - 2 * PAD, msg_h, [
+    panel = add_panel(s, M, my, CW, msg_h, CARD)
+    tb = add_rich(s, M + PAD, my, CW - 2 * PAD, msg_h, [
         [("Hohe Kopplung", BODY, RED, BODY_FONT, True),
          (" gefährdet die Qualität", BODY, INK, BODY_FONT, True)],
         [("und macht die Entwicklung teuer und langsam.", BODY, INK, BODY_FONT, True)],
     ], space_after=0)
     tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-    conclusion = s.shapes.add_group_shape([panel, bar, tb])
+    conclusion = s.shapes.add_group_shape([panel, tb])
     conclusion.name = "Conclusion"
     appear_on_click(s, conclusion)
 
@@ -568,16 +551,10 @@ def slide_modularization(prs):
     s = new_slide(prs, "Prinzip: Modularisierung")
     I = Inches
 
-    # Parnas quote: light card with an accent stripe on the left
+    # Parnas quote: light card
     qh = I(1.75)
-    stripe = I(0.12)
     add_panel(s, M, TOP, CW, qh, CARD)
-    bar = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, M, TOP, stripe, qh)
-    bar.fill.solid()
-    bar.fill.fore_color.rgb = ACCENT
-    bar.line.fill.background()
-    bar.shadow.inherit = False
-    box = add_rich(s, M + stripe + PAD, TOP, CW - stripe - 2 * PAD, qh, [
+    box = add_rich(s, M + PAD, TOP, CW - 2 * PAD, qh, [
         [("„Jedes Modul verbirgt eine Entwurfsentscheidung, die sich ändern kann.“",
           28, INK, HEAD_FONT, True)],
         [("D. L. Parnas: On the Criteria To Be Used in Decomposing Systems into Modules, "
@@ -613,11 +590,11 @@ def slide_target(prs):
     left_x, right_x = M, M + CW - col_w
     label_h = I(0.45)
     y = TOP + label_h
-    for x, label, color in ((left_x, "VORHER", RED), (right_x, "NACHHER", PASS_GREEN)):
+    for x, label, color in ((left_x, "VORHER", RED), (right_x, "NACHHER", OK_GREEN)):
         add_text(s, x, TOP, col_w, label_h, label, size=LABEL, color=color, bold=True)
     divider = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, M + CW // 2, TOP,
                                      M + CW // 2, BOTTOM)
-    divider.line.color.rgb = CARD
+    divider.line.color.rgb = CARD_LINE
     divider.line.width = Pt(2)
 
     step_h = I(0.42)
