@@ -584,15 +584,11 @@ ADAPTER_CONS = [
 # Slide 7: the adapter behind our own interface
 INVERSION_PROS = [
     "Minimal product changes on a library swap: easier to build and test",
-    "Reusable frameworks and applications: they don't depend on the library",
 ]
 INVERSION_CONS = [
-    "The interface must be designed up front; a wrong abstraction is expensive",
+    "An initialization mechanism is needed to plug in the adapter",
     "Harder to follow in the debugger; virtual calls, data conversions",
 ]
-TAKEAWAY = ["Swapping becomes cheaper, not free:",
-            "one adapter is rewritten, the whole application is retested."]
-
 
 def bullet_list(s, x, y, w, h, head, items, head_size=20, size=18):
     """Heading in ACCENT (bold) over a bullet list, in one text box."""
@@ -666,12 +662,13 @@ def slide_wrap(prs):
 def slide_inversion(prs):
     """Dependency inversion: the framework depends on our interface,
     the adapter implements it and is the only part that knows the library."""
-    s = new_slide(prs, "Isolate the library: Dependency inversion pattern")
+    s = new_slide(prs, "Isolate the library: Dependency inversion")
     I = Inches
     bw, bh = I(3.0), I(0.62)
     ax, bx = M + I(0.4), M + I(4.9)
     ac, bc = ax + bw // 2, bx + bw // 2
-    row = [TOP + I(0.3) + k * I(1.05) for k in range(4)]
+    # same height as the diagram on slide 5: from its first box row to its last
+    row = [TOP + I(0.65) + k * I(4.0) // 3 for k in range(4)]
 
     layer(s, ax, row[0], bw, bh, "Applications")
     layer(s, ax, row[1], bw, bh, "Framework")
@@ -681,11 +678,6 @@ def slide_inversion(prs):
 
     arrow(s, ac, row[0] + bh, ac, row[1])
     arrow(s, ac, row[1] + bh, ac, row[2])
-    # Applications create the adapter and pass it on (dependency injection)
-    line(s, ax + bw, row[0] + bh // 2, bc, row[0] + bh // 2)
-    arrow(s, bc, row[0] + bh // 2, bc, row[2])
-    add_text(s, ax + bw, row[0] + bh // 2 - I(0.38), bc - ax - bw, I(0.32), "creates",
-             size=LABEL, color=MUTED, align=PP_ALIGN.CENTER)
     # The adapter implements our interface: the dependency points to us
     impl = arrow(s, bx, row[2] + bh // 2, ax + bw, row[2] + bh // 2)
     impl.line.dash_style = MSO_LINE.DASH
@@ -701,27 +693,15 @@ def slide_inversion(prs):
     add_text(s, ax + I(0.5), ky - I(0.04), I(3.6), I(0.4),
              "has to change when the library changes", size=LABEL, color=MUTED)
 
-    # Takeaway bar across the whole slide: isolation does not make testing local
-    # in two lines like the motto on slide 2: the warning in ACCENT
-    th = I(1.2)
-    panel, bar = stripe_card(s, M, BOTTOM - th, CW, th, ACCENT)
-    tx, tw, lh = M + I(0.12) + PAD, CW - I(0.12) - 2 * PAD, I(0.45)
-    first = add_text(s, tx, BOTTOM - th + I(0.15), tw, lh, TAKEAWAY[0],
-                     size=BODY, color=INK, bold=True, anchor=MSO_ANCHOR.MIDDLE)
-    second = add_text(s, tx, BOTTOM - I(0.15) - lh, tw, lh, TAKEAWAY[1],
-                      size=BODY, color=ACCENT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
-    takeaway = s.shapes.add_group_shape([panel, bar, first, second])
-    takeaway.name = "Takeaway"
-
     # Advantages and disadvantages, one box per click
     px = bx + bw + I(0.4)
-    pw, ph = M + CW - px, BOTTOM - th - GAP - row[0]
+    pw, ph = M + CW - px, row[3] + bh - row[0]
     split = ph // 2
-    pros = bullet_list(s, px, row[0], pw, split, "Advantages", INVERSION_PROS,
+    pros = bullet_list(s, px, row[0], pw, split, "Advantage", INVERSION_PROS,
                        head_size=18, size=16)
     cons = bullet_list(s, px, row[0] + split, pw, ph - split, "Disadvantages", INVERSION_CONS,
                        head_size=18, size=16)
-    appear_on_click(s, pros, cons, takeaway)
+    appear_on_click(s, pros, cons)
 
 
 SLIDES = [slide_title, slide_product, slide_risks, slide_actions, slide_wrap,
