@@ -12,6 +12,7 @@ The current deck is copied to ppt/projects/ThirdParties/backup/ before every wri
 Requires: python-pptx (pip install python-pptx)
 """
 
+import math
 import sys
 from pathlib import Path
 
@@ -22,30 +23,66 @@ from deck_style import *  # noqa: E402,F403
 from pptx.enum.dml import MSO_LINE  # noqa: E402
 from pptx.oxml.ns import qn  # noqa: E402
 
+import deck_style  # noqa: E402
+
+# This deck's own palette: white slides, light yellow cards with a yellow border.
+# Yellow is used only for borders and fills, never for text: on white it reaches 1.7:1.
+# Accent text is a dark orange instead; every text colour meets WCAG AA (>= 4.5:1) on the
+# background and on the cards. The "has to change" highlight is blue: blue/orange stays
+# distinct under protanopia, deuteranopia and tritanopia, and highlighted boxes also get
+# a thicker border and bold text, so they do not rely on colour alone.
+# Shared helpers read these names from deck_style at call time, so set them there as well.
+WHITE = deck_style.WHITE = RGBColor(0xFF, 0xFF, 0xFF)    # slide background
+CARD = deck_style.CARD = RGBColor(0xFF, 0xFA, 0xEB)      # pale cream card
+YELLOW = RGBColor(0xE9, 0xB9, 0x49)                      # card borders, decoration only
+INK = deck_style.INK = RGBColor(0x1F, 0x1F, 0x1F)        # text
+MUTED = deck_style.MUTED = RGBColor(0x4A, 0x50, 0x5C)    # labels, examples: 7.8:1 on cards
+LINE = deck_style.LINE = RGBColor(0x4F, 0x4A, 0x44)      # diagram edges
+ACCENT = deck_style.ACCENT = RGBColor(0xB4, 0x53, 0x09)  # dark orange: accent text
+RED = deck_style.RED = RGBColor(0x0B, 0x5F, 0xA5)        # highlight "has to change": blue
+RED_BG = deck_style.RED_BG = RGBColor(0xE2, 0xED, 0xF8)  # light blue fill of highlighted boxes
+HL_BORDER = Pt(2.5)                                      # border of highlighted boxes
+CARD_BORDER = Pt(1)
+CARD_RADIUS = Inches(0.3)                                # corner radius of large cards
+BOX_RADIUS = Inches(0.1)                                 # of small diagram boxes
+
+
+def add_panel(slide, x, y, w, h, fill):
+    """deck_style.add_panel with round corners; cards (CARD fill) get a yellow border."""
+    shape = deck_style.add_panel(slide, x, y, w, h, fill)
+    if fill in (CARD, RED_BG):
+        radius = CARD_RADIUS if min(w, h) >= Inches(1) else BOX_RADIUS
+        shape.adjustments[0] = radius / min(w, h)
+    if fill == CARD:
+        shape.line.color.rgb = YELLOW
+        shape.line.width = CARD_BORDER
+    return shape
+
+
 TALK = "Managing Third-Party Dependencies in Long-Lived Software"
 OBJECTIVE = ("You can classify a dependency risk and decide whether "
              "isolating the library helps.")
 
 
 def slide_title(prs):
-    """Title slide: no slide title line, large heading with an accent bar."""
+    """Title slide: no slide title line, large heading with a short accent rule below."""
     s = prs.slides.add_slide(prs.slide_layouts[6])  # blank
     s.background.fill.solid()
     s.background.fill.fore_color.rgb = WHITE
     I = Inches
-    bar = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, M, I(1.9), I(0.12), I(3.1))
-    bar.fill.solid()
-    bar.fill.fore_color.rgb = ACCENT
-    bar.line.fill.background()
-    bar.shadow.inherit = False
-    x = M + I(0.12) + I(0.4)
-    add_text(s, x, I(1.8), CW - I(0.6), I(2.1), TALK,
+    x, w = M + I(0.52), CW - I(0.6)
+    add_text(s, x, I(1.8), w, I(2.1), TALK,
              size=48, color=INK, font=HEAD_FONT, bold=True, anchor=MSO_ANCHOR.BOTTOM)
-    add_text(s, x, I(4.15), CW - I(0.6), I(0.6),
+    rule = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, x, I(4.12), I(1.6), I(0.07))
+    rule.fill.solid()
+    rule.fill.fore_color.rgb = ACCENT
+    rule.line.fill.background()
+    rule.shadow.inherit = False
+    add_text(s, x, I(4.4), w, I(0.6),
              "Choose, watch, isolate",
              size=BODY, color=MUTED)
-    add_text(s, x, I(4.7), CW - I(0.6), I(0.4),
-             "Dmitry Vlasenko · Trial lecture · 17 December 2026",
+    add_text(s, x, I(4.95), w, I(0.4),
+             "Dr. Dmitry Vlasenko",
              size=SMALL, color=MUTED)
 
 
@@ -66,11 +103,8 @@ CHIP_W, CHIP_H, CHIP_GAP = Inches(1.22), Inches(0.42), Inches(0.1)
 
 
 def chip(s, x, y, w, h, text):
-    """Small white box with a thin border: one third-party library."""
-    box = add_panel(s, x, y, w, h, WHITE)
-    box.adjustments[0] = 0.15
-    box.line.color.rgb = MUTED
-    box.line.width = Pt(1)
+    """Small card: one third-party library, styled like applications and frameworks."""
+    box = add_panel(s, x, y, w, h, CARD)
     tf = box.text_frame
     tf.vertical_anchor = MSO_ANCHOR.MIDDLE
     tf.word_wrap = False
@@ -134,8 +168,16 @@ def slide_product(prs):
         box = add_rich(s, M, y, label_w - I(0.2), h, rows, space_after=2)
         box.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
 
+    def dashed_frame(x, y, w, h, color=MUTED, width=Pt(1.25)):
+        """Dashed outline around a group of boxes."""
+        f = add_panel(s, x, y, w, h, WHITE)
+        f.line.color.rgb = color
+        f.line.width = width
+        f.line.dash_style = MSO_LINE.DASH
+        return f
+
     def library_layer():
-        add_panel(s, x0, lib_y, dw, lib_h, CARD)
+        dashed_frame(x0, lib_y, dw, lib_h)
 
     # Geometry: two application groups, three frameworks; a lane on the outer side of
     # the frameworks lets the arrow of each group pass down to the libraries
@@ -167,10 +209,7 @@ def slide_product(prs):
             chip(s, cx, cy, lw, CHIP_H, lib)
 
     def frame(g):
-        f = add_panel(s, group_x[g], app_y, gws[g], group_h, WHITE)
-        f.line.color.rgb = MUTED
-        f.line.width = Pt(1.25)
-        f.line.dash_style = MSO_LINE.DASH
+        dashed_frame(group_x[g], app_y, gws[g], group_h)
 
     def app(g, k):
         layer_box(s, group_x[g] + gpad + k * (aw + in_gap), app_y + gpad, aw,
@@ -219,17 +258,22 @@ def slide_product(prs):
 
     # Motto in two lines, the second one on its own click
     my = BOTTOM - msg_h
-    tx, tw = M + I(0.12) + PAD, CW - I(0.12) - 2 * PAD
+    tx, tw = M + PAD, CW - 2 * PAD
     line_h = I(0.45)
-    panel, bar = stripe_card(s, M, my, CW, msg_h, ACCENT)
+    panel = add_panel(s, M, my, CW, msg_h, CARD)
     first = add_text(s, tx, my + I(0.15), tw, line_h,
                      "Millions of lines we wrote, built on dozens of libraries we didn't.",
                      size=BODY, color=INK, bold=True, anchor=MSO_ANCHOR.MIDDLE)
-    motto = s.shapes.add_group_shape([panel, bar, first])
+    motto = s.shapes.add_group_shape([panel, first])
     motto.name = "Motto"
     depend = add_text(s, tx, my + msg_h - I(0.15) - line_h, tw, line_h,
                       "We don't own them, but we depend on them.",
                       size=BODY, color=ACCENT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    # With the conclusion the third-party layer is outlined in ACCENT: an outline
+    # without fill over the grey one, fading in together with the second line
+    outline = dashed_frame(x0, lib_y, dw, lib_h, color=ACCENT, width=Pt(2.25))
+    outline.fill.background()
+    depend = s.shapes.add_group_shape([outline, depend])
     depend.name = "Depend"
     appear_on_click(s, *clicks, motto, depend)
 
@@ -260,8 +304,8 @@ def slide_cases(prs):
                  size=BODY, color=INK, anchor=MSO_ANCHOR.BOTTOM)
 
     oy = BOTTOM - obj_h
-    stripe_card(s, M, oy, CW, obj_h, ACCENT)
-    box = add_rich(s, M + I(0.12) + PAD, oy, CW - I(0.12) - 2 * PAD, obj_h, [
+    add_panel(s, M, oy, CW, obj_h, CARD)
+    box = add_rich(s, M + PAD, oy, CW - 2 * PAD, obj_h, [
         [("LEARNING OBJECTIVE", LABEL, MUTED, BODY_FONT, True)],
         [(OBJECTIVE, BODY, INK, BODY_FONT, True)],
     ], space_after=6)
@@ -314,17 +358,17 @@ def slide_risks(prs):
                  size=22, color=INK, bold=True),
         add_text(s, nx + PAD, TOP + nh - PAD - I(0.6), nw - 2 * PAD, I(0.6),
                  "Kula et al., Empirical Software Engineering, 2018 (open-source projects)",
-                 size=14, color=MUTED, anchor=MSO_ANCHOR.BOTTOM),
+                 size=LABEL, color=MUTED, anchor=MSO_ANCHOR.BOTTOM),
     ]
     research = s.shapes.add_group_shape(research)
     research.name = "Research"
 
     # Conclusion: one line in ACCENT
-    panel, bar = stripe_card(s, M, BOTTOM - th, CW, th, ACCENT)
-    tx, tw = M + I(0.12) + PAD, CW - I(0.12) - 2 * PAD
+    panel = add_panel(s, M, BOTTOM - th, CW, th, CARD)
+    tx, tw = M + PAD, CW - 2 * PAD
     text = add_text(s, tx, BOTTOM - th, tw, th, RISK_CONCLUSION,
                     size=BODY, color=ACCENT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
-    conclusion = s.shapes.add_group_shape([panel, bar, text])
+    conclusion = s.shapes.add_group_shape([panel, text])
     conclusion.name = "Conclusion"
     appear_on_click(s, research, conclusion)
 
@@ -335,7 +379,8 @@ CODE_LINE = Inches(0.33)    # height of one code line at 18 pt
 def code_panel(s, x, y, w, h, label, lines, name=None, name_font=MONO_FONT, size=18):
     """Dark panel with a header line and monospace lines without line numbers."""
     add_panel(s, x, y, w, h, CODE_BG)
-    cy = panel_header(s, x, y, w, label, CODE_DIM, name, name_font=name_font)
+    cy = panel_header(s, x, y, w, label, CODE_DIM, name, name_color=ACCENT,
+                      name_font=name_font)
     pad = Inches(0.2)
     box = add_rich(s, x + pad, cy, w - 2 * pad, y + h - cy,
                    [[(line, size, CODE_FG, MONO_FONT, False)] for line in lines],
@@ -379,8 +424,8 @@ def slide_isolate(prs):
     h2 = BOTTOM - y2
     code_panel(s, M, y2, lw, h2, "OUR INTERFACE", PORT, "json_writer.h")
 
-    stripe_card(s, rx, y2, rw, h2, ACCENT)
-    add_rich(s, rx + I(0.12) + PAD, y2 + PAD, rw - I(0.12) - 2 * PAD, h2 - 2 * PAD, [
+    add_panel(s, rx, y2, rw, h2, CARD)
+    add_rich(s, rx + PAD, y2 + PAD, rw - 2 * PAD, h2 - 2 * PAD, [
         [("Design the interface for your needs, not as a copy of the library.",
           BODY, INK, BODY_FONT, True)],
         [("RapidJsonWriter implements it (adapter) and is injected into the application.",
@@ -453,13 +498,13 @@ def slide_matrix(prs):
                  size=BODY, color=INK)
 
     my = BOTTOM - msg_h
-    panel, bar = stripe_card(s, M, my, CW, msg_h, ACCENT)
-    tb = add_rich(s, M + I(0.12) + PAD, my, CW - I(0.12) - 2 * PAD, msg_h, [
+    panel = add_panel(s, M, my, CW, msg_h, CARD)
+    tb = add_rich(s, M + PAD, my, CW - 2 * PAD, msg_h, [
         [("A wrapper does not make a problem less likely. ", BODY, INK, BODY_FONT, True),
          ("It makes it cheaper.", BODY, ACCENT, BODY_FONT, True)],
     ], space_after=0)
     tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-    rule = s.shapes.add_group_shape([panel, bar, tb])
+    rule = s.shapes.add_group_shape([panel, tb])
     rule.name = "Rule"
 
     appear_on_click(s, isolate, rule)
@@ -477,26 +522,31 @@ TAKEAWAYS = [
 
 
 def slide_summary(prs):
-    """Last slide: three cards with an accent stripe, one takeaway each, one per click."""
+    """Last slide: one card with three takeaways, each a heading with its explanation
+    below; the takeaways appear one per click, the card with the first one."""
     s = new_slide(prs, "Key takeaways")
     I = Inches
-    tw = (CW - 2 * GAP) // 3
-    th = BOTTOM - TOP
-    cards = []
-    for i, (head, text) in enumerate(TAKEAWAYS):
-        tx = M + i * (tw + GAP)
-        ix, iw = tx + I(0.1) + PAD, tw - I(0.1) - 2 * PAD
-        panel, bar = stripe_card(s, tx, TOP, tw, th, ACCENT, stripe=I(0.1))
-        number = add_text(s, ix, TOP + PAD, iw, I(0.7), str(i + 1),
-                          size=40, color=ACCENT, font=HEAD_FONT, bold=True)
-        title = add_text(s, ix, TOP + PAD + I(0.9), iw, I(1.8), head,
-                         size=28, color=INK, font=HEAD_FONT, bold=True)
-        body = add_text(s, ix, TOP + PAD + I(2.8), iw, th - 2 * PAD - I(2.8), text,
-                        size=BODY, color=MUTED)
-        card = s.shapes.add_group_shape([panel, bar, number, title, body])
-        card.name = f"Takeaway {i + 1}"
-        cards.append(card)
-    appear_on_click(s, *cards)
+    ch = BOTTOM - TOP
+    panel = add_panel(s, M, TOP, CW, ch, CARD)
+    tx, tw = M + 2 * PAD, CW - 4 * PAD
+    # Block height from its text (about 90 characters per body line); equal gaps
+    # above, between and below the blocks
+    head_h, line_h = I(0.6), I(0.42)
+    heights = [head_h + math.ceil(len(text) / 90) * line_h for _, text in TAKEAWAYS]
+    gap = (ch - sum(heights)) // (len(TAKEAWAYS) + 1)
+    takeaways = []
+    by = TOP + gap
+    for i, ((head, text), bh) in enumerate(zip(TAKEAWAYS, heights)):
+        title = add_text(s, tx, by, tw, head_h, head, size=28, color=INK,
+                         font=HEAD_FONT, bold=True)
+        body = add_text(s, tx, by + head_h, tw, bh - head_h, text, size=BODY,
+                        color=MUTED)
+        by += bh + gap
+        group = [panel, title, body] if i == 0 else [title, body]
+        takeaway = s.shapes.add_group_shape(group)
+        takeaway.name = f"Takeaway {i + 1}"
+        takeaways.append(takeaway)
+    appear_on_click(s, *takeaways)
 
 
 # slide_cases, slide_isolate and slide_matrix are not in the deck for now
@@ -529,45 +579,52 @@ def bullet(para, indent=Inches(0.35), level=0):
 
 
 def slide_actions(prs):
-    """What to do: three actions side by side; the cards appear one per click."""
+    """What to do: one card with three actions, each a heading with its key points
+    below; sub-points follow their key point on the same line. The actions appear one
+    per click, the card with the first one."""
     s = new_slide(prs, "What to do with the risk?")
     I = Inches
-    cw, ch = (CW - 2 * GAP) // 3, BOTTOM - TOP
-    stripe = I(0.12)
-    cards = []
-    for i, (head, items) in enumerate(ACTIONS):
-        cx = M + i * (cw + GAP)
-        tx, tw = cx + stripe + PAD, cw - stripe - 2 * PAD
-        panel, bar = stripe_card(s, cx, TOP, cw, ch, ACCENT, stripe=stripe)
-        title = add_text(s, tx, TOP + PAD, tw, I(1.4), head,
-                         size=32, color=INK, font=HEAD_FONT, bold=True)
-        rows, levels = [], []
+    ch = BOTTOM - TOP
+    panel = add_panel(s, M, TOP, CW, ch, CARD)
+    tx, tw = M + 2 * PAD, CW - 4 * PAD
+    # Equal gaps above, between and below the actions; one line per key point
+    head_h, line_h = I(0.6), I(0.45)
+    heights = [head_h + len(items) * line_h for _, items in ACTIONS]
+    gap = (ch - sum(heights)) // (len(ACTIONS) + 1)
+    actions = []
+    by = TOP + gap
+    for i, ((head, items), bh) in enumerate(zip(ACTIONS, heights)):
+        title = add_text(s, tx, by, tw, head_h, head, size=28, color=INK,
+                         font=HEAD_FONT, bold=True)
+        rows = []
         for item in items:
             text, subs = item if isinstance(item, tuple) else (item, [])
-            rows.append([(text, BODY, INK, BODY_FONT, False)])
-            levels.append(0)
-            rows += [[(sub, SUB_SIZE, INK, BODY_FONT, False)] for sub in subs]
-            levels += [1] * len(subs)
-        body = add_rich(s, tx, TOP + PAD + I(1.6), tw, ch - 2 * PAD - I(1.6),
-                        rows, space_after=8)
-        for para, level in zip(body.text_frame.paragraphs, levels):
-            bullet(para, level=level)
-        card = s.shapes.add_group_shape([panel, bar, title, body])
-        card.name = head
-        cards.append(card)
-    appear_on_click(s, *cards)
+            row = [(text, BODY, INK, BODY_FONT, False)]
+            if subs:
+                row.append((": " + ", ".join(sub[0].lower() + sub[1:] for sub in subs),
+                            SMALL, MUTED, BODY_FONT, False))
+            rows.append(row)
+        body = add_rich(s, tx, by + head_h, tw, bh - head_h, rows, space_after=4)
+        for para in body.text_frame.paragraphs:
+            bullet(para)
+        by += bh + gap
+        group = [panel, title, body] if i == 0 else [title, body]
+        action = s.shapes.add_group_shape(group)
+        action.name = head
+        actions.append(action)
+    appear_on_click(s, *actions)
 
 
 def layer(s, x, y, w, h, text, red=False):
     """Layer box of the isolation diagram; red: has to change when the library changes."""
     box = add_panel(s, x, y, w, h, RED_BG if red else CARD)
     box.line.color.rgb = RED if red else MUTED
-    box.line.width = Pt(1.25)
+    box.line.width = HL_BORDER if red else Pt(1.25)
     tf = box.text_frame
     tf.vertical_anchor = MSO_ANCHOR.MIDDLE
     p = tf.paragraphs[0]
     p.alignment = PP_ALIGN.CENTER
-    add_run(p, text, 22, RED if red else INK)
+    add_run(p, text, 22, RED if red else INK, bold=red)
     return box
 
 
@@ -625,7 +682,7 @@ def slide_wrap(prs):
     arrow(s, lane, row[3] + bh // 2, lx, row[3] + bh // 2)
     key = add_panel(s, lx, row[4] + I(0.12), I(0.32), I(0.32), RED_BG)
     key.line.color.rgb = RED
-    key.line.width = Pt(1.25)
+    key.line.width = HL_BORDER
     add_text(s, lx + I(0.5), row[4] + I(0.08), I(4), I(0.4),
              "has to change when the library changes", size=LABEL, color=MUTED)
 
@@ -689,7 +746,7 @@ def slide_inversion(prs):
     ky = row[3] + (bh - I(0.32)) // 2
     key = add_panel(s, ax, ky, I(0.32), I(0.32), RED_BG)
     key.line.color.rgb = RED
-    key.line.width = Pt(1.25)
+    key.line.width = HL_BORDER
     add_text(s, ax + I(0.5), ky - I(0.04), I(3.6), I(0.4),
              "has to change when the library changes", size=LABEL, color=MUTED)
 
