@@ -367,11 +367,11 @@ def class_diagram(s):
             call_label(s, x1 + I(0.12), y - I(0.58), x2 - x1 - I(0.12), number, call, result)
 
     calls(list_x + list_w, item_x, [("3*", "fromLine(string)", "Item"),
-                                    ("8*", "amount()", "double"),
-                                    ("7*", "toLine()", "string")])
-    calls(item_x + item_w, quantity_x, [("5", "parse(string)", "Quantity"),
-                                        ("9", "value()", "double"),
-                                        ("4", "trim(string)", "string")])
+                                    ("7*", "toLine()", "string"),
+                                    ("8*", "amount()", "double")])
+    calls(item_x + item_w, quantity_x, [("4", "trim(string)", "string"),
+                                        ("5", "parse(string)", "Quantity"),
+                                        ("9", "value()", "double")])
 
     # ShoppingList -> Quantity::trim, routed below Item
     ey = by + bh + I(0.3)
