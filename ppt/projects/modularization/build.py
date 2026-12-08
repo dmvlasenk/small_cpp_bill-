@@ -393,45 +393,22 @@ def slide_classes(prs):
 
 
 
-# Backlog tickets for slide 6: (key, title, example). Each one changes Quantity
+# Backlog tickets for slides 6 and 7: (key, title, example). Each one changes Quantity
 # for a different reason.
 TICKETS = [
     ("BILL-17", "Menge in Gramm, Preis pro kg", "Cheese, 12.90, 250g"),
     ("BILL-18", "Semikolon als Trennzeichen", "Apples; 3.50; 1,5kg"),
-    ("BILL-19", "trim entfernt zusätzlich angegebene Zeichen", 'trim("2m;", ";") → "2m"'),
+    ("BILL-19", "Benutzer legt fest, was als Leerzeichen gilt", 'bill --trim ".;" a.txt'),
 ]
 
 
-def slide_reasons(prs):
-    """Answer to slide 5: three backlog tickets, each changes Quantity."""
-    s = new_slide(prs, "Was ändert sich im Programm in Zukunft?")
+def backlog(s, by, conclusion_rows):
+    """Backlog cards from y = by down, and the conclusion below them, shown on click."""
     I = Inches
-
-    # Top: Quantity and its public interface; trim comes from another side
-    dy, dh = TOP, I(1.65)
-    quantity_w, side_w = I(3.0), I(2.6)
-    qx = (I(13.333) - quantity_w) // 2
-    class_box(s, qx, dy, quantity_w, dh, "Quantity",
-              ["liest Menge, Einheit", "und speichert Menge, Einheit", "und trimmt Strings"])
-
-    def call(x1, x2, y, text, result, align=PP_ALIGN.LEFT):
-        arrow(s, x1, y, x2, y)
-        lx = min(x1, x2) + I(0.1)
-        add_rich(s, lx, y - I(0.33), abs(x2 - x1) - I(0.2), I(0.3), [
-            [(text, 16, INK, BODY_FONT, False), (f"  → {result}", 16, MUTED, BODY_FONT, False)],
-        ], space_after=0).text_frame.paragraphs[0].alignment = align
-
-    for i, (text, result) in enumerate([("parse(string)", "Quantity"),
-                                        ("value()", "double"),
-                                        ("unit()", "string")]):
-        call(qx - side_w, qx, dy + I(0.45) + i * I(0.5), text, result)
-    call(qx + quantity_w + side_w, qx + quantity_w, dy + I(0.95), "trim(string)", "string",
-         PP_ALIGN.RIGHT)
 
     # Middle: the backlog, one card per ticket
     msg_h = I(1.05)
     my = BOTTOM - msg_h
-    by = dy + dh + I(0.2)
     add_text(s, M, by, CW, I(0.35), "BACKLOG", size=LABEL, color=MUTED, bold=True)
     ty = by + I(0.4)
     th = my - GAP - ty
@@ -460,20 +437,92 @@ def slide_reasons(prs):
         add_text(s, cx, ty + th - PAD - I(0.35), cw, I(0.35), example,
                  size=18, color=MUTED, font=MONO_FONT)
 
-    # Bottom: the conclusion with the term "niedrige Kohäsion", shown on click
+    # Bottom: the conclusion, shown on click
     panel = add_panel(s, M, my, CW, msg_h, CARD)
-    tb = add_rich(s, M + PAD, my, CW - 2 * PAD, msg_h, [[
+    tb = add_rich(s, M + PAD, my, CW - 2 * PAD, msg_h, conclusion_rows, space_after=2)
+    tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    conclusion = s.shapes.add_group_shape([panel, tb])
+    conclusion.name = "Conclusion"
+    appear_on_click(s, conclusion)
+
+
+def slide_reasons(prs):
+    """Answer to slide 5: three backlog tickets, each changes Quantity."""
+    s = new_slide(prs, "Was ändert sich im Programm in Zukunft?")
+    I = Inches
+
+    # Top: Quantity and its public interface; trim comes from another side
+    dy, dh = TOP, I(1.65)
+    quantity_w, side_w = I(3.0), I(2.6)
+    qx = (I(13.333) - quantity_w) // 2
+    class_box(s, qx, dy, quantity_w, dh, "Quantity",
+              ["liest Menge, Einheit", "und speichert Menge, Einheit", "und trimmt Strings"])
+
+    def call(x1, x2, y, text, result, align=PP_ALIGN.LEFT):
+        arrow(s, x1, y, x2, y)
+        lx = min(x1, x2) + I(0.1)
+        add_rich(s, lx, y - I(0.33), abs(x2 - x1) - I(0.2), I(0.3), [
+            [(text, 16, INK, BODY_FONT, False), (f"  → {result}", 16, MUTED, BODY_FONT, False)],
+        ], space_after=0).text_frame.paragraphs[0].alignment = align
+
+    for i, (text, result) in enumerate([("parse(string)", "Quantity"),
+                                        ("value()", "double"),
+                                        ("unit()", "string")]):
+        call(qx - side_w, qx, dy + I(0.45) + i * I(0.5), text, result)
+    call(qx + quantity_w + side_w, qx + quantity_w, dy + I(0.95), "trim(string)", "string",
+         PP_ALIGN.RIGHT)
+
+    # Middle and bottom: the backlog and the conclusion "niedrige Kohäsion"
+    backlog(s, dy + dh + I(0.2), [[
         ("Quantity", BODY, INK, MONO_FONT, True),
         (" hat eine ", BODY, INK, BODY_FONT, True),
         ("niedrige Kohäsion", BODY, RED, BODY_FONT, True),
     ], [
         ("Quantity", 20, MUTED, MONO_FONT, False),
         (" ändert sich aus ganz verschiedenen Gründen.", 20, MUTED, BODY_FONT, False),
-    ]], space_after=2)
-    tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-    conclusion = s.shapes.add_group_shape([panel, tb])
-    conclusion.name = "Conclusion"
-    appear_on_click(s, conclusion)
+    ]])
+
+
+def slide_coupling(prs):
+    """The backlog of slide 6 next to the calls of slide 5: every ticket changes Item and Quantity."""
+    s = new_slide(prs, "Was ändert sich im Programm in Zukunft?")
+    I = Inches
+
+    # Top: the Item -> Quantity part of slide 5, without call numbers
+    dy, dh = I(1.15), I(1.9)
+    gap_w, item_w, quantity_w = I(1.92), I(2.75), I(2.8)
+    x0 = (I(13.333) - 2 * gap_w - item_w - quantity_w) // 2
+    ix = x0 + gap_w
+    qx = ix + item_w + gap_w
+    class_box(s, ix, dy, item_w, dh, "Item",
+              ["zerlegt eine Zeile", "und speichert die Daten",
+               "und berechnet den Betrag", "und gibt die Zeile aus"])
+    class_box(s, qx, dy, quantity_w, dh, "Quantity",
+              ["liest Menge, Einheit", "und speichert Menge, Einheit", "und trimmt Strings"])
+
+    def calls(x1, x2, items):
+        for i, (call, result) in enumerate(items):
+            y = dy + I(0.6) + i * I(0.62)
+            arrow(s, x1, y, x2, y)
+            add_rich(s, x1 + I(0.12), y - I(0.58), x2 - x1 - I(0.12), I(0.6), [
+                [(call, 16, INK, BODY_FONT, False)],
+                [(f"     → {result}", 16, MUTED, BODY_FONT, False)],
+            ], space_after=0)
+
+    calls(x0, ix, [("fromLine(string)", "Item"), ("toLine()", "string"), ("amount()", "double")])
+    calls(ix + item_w, qx, [("trim(string)", "string"), ("parse(string)", "Quantity"),
+                            ("value()", "double")])
+
+    # Middle and bottom: the backlog of slide 6 and the conclusion "hohe Kopplung"
+    backlog(s, TOP + I(1.85), [[
+        ("Item", BODY, INK, MONO_FONT, True),
+        (" und ", BODY, INK, BODY_FONT, True),
+        ("Quantity", BODY, INK, MONO_FONT, True),
+        (" haben eine ", BODY, INK, BODY_FONT, True),
+        ("hohe Kopplung", BODY, RED, BODY_FONT, True),
+    ], [
+        ("Bei jeder Änderung müssen wir beide ändern.", 20, MUTED, BODY_FONT, False),
+    ]])
 
 
 # Why "we always change both" is a problem: (heading, explanation).
@@ -489,8 +538,8 @@ PROBLEMS = [
 ]
 
 
-# Short ticket titles for the diagram on slide 7, in the order of TICKETS.
-TICKET_SHORT = ["Gramm, Preis pro kg", "Semikolon als Trennzeichen", "trim mit Zeichenliste"]
+# Short ticket titles for the diagram on slide 8, in the order of TICKETS.
+TICKET_SHORT = ["Gramm, Preis pro kg", "Semikolon als Trennzeichen", "Eigene Leerzeichen"]
 
 
 def slide_why(prs):
@@ -630,7 +679,7 @@ def slide_summary(prs):
 
 # Slide order; slide_api comes after the summary as a backup slide.
 SLIDES = [slide_task, slide_result, slide_tests, slide_integration, slide_classes,
-          slide_reasons, slide_why, slide_modularization, slide_target, slide_summary, slide_api]
+          slide_reasons, slide_coupling, slide_why, slide_modularization, slide_target, slide_summary, slide_api]
 
 
 if __name__ == "__main__":
