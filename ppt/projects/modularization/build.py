@@ -329,7 +329,8 @@ def slide_api(prs):
 
 
 def class_diagram(s):
-    """Classes and calls of slide 5: main -> ShoppingList -> Item -> Quantity."""
+    """Classes and calls of slide 5: main -> ShoppingList -> Item -> Quantity.
+    In the descriptions "und" marks a place where the class could be split."""
     I = Inches
 
     main_h = I(0.85)
@@ -340,36 +341,37 @@ def class_diagram(s):
     # Bottom row
     by, bh = I(3.55), I(2.1)
     list_x, list_w = M, I(2.95)
-    item_w = quantity_w = I(2.3)
+    item_w, quantity_w = I(2.75), I(2.8)
     quantity_x = M + CW - quantity_w
     gap = (CW - list_w - item_w - quantity_w) // 2
     item_x = list_x + list_w + gap
     class_box(s, list_x, by, list_w, bh, "ShoppingList",
-              ["liest die Datei", "berechnet die Gesamtsumme", "gibt die Rechnung aus"])
+              ["liest die Datei", "und summiert die Beträge", "und gibt die Rechnung aus"])
     class_box(s, item_x, by, item_w, bh, "Item",
-              ["zerlegt eine Zeile", "berechnet den Betrag", "formatiert die Zeile"])
+              ["zerlegt eine Zeile", "und speichert die Daten",
+               "und berechnet den Betrag", "und gibt die Zeile aus"])
     class_box(s, quantity_x, by, quantity_w, bh, "Quantity",
-              ["liest Menge und Einheit", "trimmt Strings"])
+              ["liest Menge, Einheit", "und speichert Menge, Einheit", "und trimmt Strings"])
 
-    # main -> ShoppingList
+    # main -> ShoppingList; numbers follow the call order, * = called in a loop
     ax = list_x + list_w // 2
     arrow(s, ax, main_bottom, ax, by)
-    call_label(s, ax + I(0.15), main_bottom + I(0.25), I(3.0), 1, "load(filename)")
-    call_label(s, ax + I(0.15), main_bottom + I(0.7), I(3.0), 2, "print(ostream&)")
+    call_label(s, ax + I(0.15), main_bottom + I(0.25), I(3.0), "1", "load(filename)")
+    call_label(s, ax + I(0.15), main_bottom + I(0.7), I(3.0), "6", "print(ostream&)")
 
     # Caller -> callee, three calls each; the label sits above its arrow
-    def calls(x1, x2, first, items):
-        for i, (call, result) in enumerate(items):
+    def calls(x1, x2, items):
+        for i, (number, call, result) in enumerate(items):
             y = by + I(0.62) + i * I(0.65)
             arrow(s, x1, y, x2, y)
-            call_label(s, x1 + I(0.12), y - I(0.58), x2 - x1 - I(0.12), first + i, call, result)
+            call_label(s, x1 + I(0.12), y - I(0.58), x2 - x1 - I(0.12), number, call, result)
 
-    calls(list_x + list_w, item_x, 3, [("fromLine(line)", "Item"),
-                                      ("amount()", "double"),
-                                      ("toLine()", "string")])
-    calls(item_x + item_w, quantity_x, 6, [("parse(text)", "Quantity"),
-                                          ("value()", "double"),
-                                          ("trim(field)", "string")])
+    calls(list_x + list_w, item_x, [("3*", "fromLine(string)", "Item"),
+                                    ("8*", "amount()", "double"),
+                                    ("7*", "toLine()", "string")])
+    calls(item_x + item_w, quantity_x, [("5", "parse(string)", "Quantity"),
+                                        ("9", "value()", "double"),
+                                        ("4", "trim(string)", "string")])
 
     # ShoppingList -> Quantity::trim, routed below Item
     ey = by + bh + I(0.3)
@@ -378,7 +380,7 @@ def class_diagram(s):
     line(s, sx, by + bh, sx, ey)
     line(s, sx, ey, qx, ey)
     arrow(s, qx, ey, qx, by + bh)
-    call_label(s, item_x, ey + I(0.04), item_w + gap, 9, "trim(line)", h=I(0.3))
+    call_label(s, item_x, ey + I(0.04), item_w + gap, "2*", "trim(string)", h=I(0.3))
 
 
 def slide_classes(prs):
@@ -391,43 +393,40 @@ def slide_classes(prs):
 
 
 
-# Backlog tickets for slide 6: (key, title).
+# Backlog tickets for slide 6: (key, title, example). Each one changes Quantity
+# for a different reason.
 TICKETS = [
-    ("HGT-17", "Sortierung: erst nach Name, dann nach Größe"),
-    ("HGT-18", "Quadratische Abweichung statt Abweichung"),
-    ("HGT-19", "Mittelwert nur über Personen unter 3 m"),
+    ("BILL-17", "Menge in Gramm, Preis pro kg", "Cheese, 12.90, 250g"),
+    ("BILL-18", "Semikolon als Trennzeichen", "Apples; 3.50; 1,5kg"),
+    ("BILL-19", "trim entfernt zusätzlich angegebene Zeichen", 'trim("2m;", ";") → "2m"'),
 ]
 
 
 def slide_reasons(prs):
-    """Answer to slide 5: three backlog tickets, each touches both classes."""
+    """Answer to slide 5: three backlog tickets, each changes Quantity."""
     s = new_slide(prs, "Was ändert sich im Programm in Zukunft?")
     I = Inches
 
-    # Top: PeopleGroup <- DeviationReport, as on slide 5
-    dy, dh = TOP, I(1.6)
-    group_w, gap_w, report_w = I(3.65), I(4.0), I(2.6)
-    gx = (I(13.333) - group_w - gap_w - report_w) // 2
-    rx = gx + group_w + gap_w
-    class_box(s, gx, dy, group_w, dh, "PeopleGroup", [
-        "speichert Person-Daten",
-        "und berechnet die mittlere Größe",
-        "und berechnet die Abweichung je Person",
-        "und sortiert Personen nach Größe",
-    ], wrap=False)
-    class_box(s, rx, dy, report_w, dh, "DeviationReport", ["erzeugt den Größenbericht"])
-    y1, y2 = dy + I(0.55), dy + I(1.05)
-    arrow(s, rx, y1, gx + group_w, y1)
-    arrow(s, rx, y2, gx + group_w, y2)
-    lx, lw = gx + group_w + I(0.12), gap_w - I(0.12)
-    add_rich(s, lx, y1 - I(0.6), lw, I(0.6), [
-        [("sorted_by_height()", 16, INK, BODY_FONT, False)],
-        [("     → vector<Person>", 16, MUTED, BODY_FONT, False)],
-    ], space_after=0)
-    add_rich(s, lx, y2 + I(0.08), lw, I(0.6), [
-        [("deviation_from_mean(Person&)", 16, INK, BODY_FONT, False)],
-        [("     → double", 16, MUTED, BODY_FONT, False)],
-    ], space_after=0)
+    # Top: Quantity and its public interface; trim comes from another side
+    dy, dh = TOP, I(1.65)
+    quantity_w, side_w = I(3.0), I(2.6)
+    qx = (I(13.333) - quantity_w) // 2
+    class_box(s, qx, dy, quantity_w, dh, "Quantity",
+              ["liest Menge, Einheit", "und speichert Menge, Einheit", "und trimmt Strings"])
+
+    def call(x1, x2, y, text, result, align=PP_ALIGN.LEFT):
+        arrow(s, x1, y, x2, y)
+        lx = min(x1, x2) + I(0.1)
+        add_rich(s, lx, y - I(0.33), abs(x2 - x1) - I(0.2), I(0.3), [
+            [(text, 16, INK, BODY_FONT, False), (f"  → {result}", 16, MUTED, BODY_FONT, False)],
+        ], space_after=0).text_frame.paragraphs[0].alignment = align
+
+    for i, (text, result) in enumerate([("parse(string)", "Quantity"),
+                                        ("value()", "double"),
+                                        ("unit()", "string")]):
+        call(qx - side_w, qx, dy + I(0.45) + i * I(0.5), text, result)
+    call(qx + quantity_w + side_w, qx + quantity_w, dy + I(0.95), "trim(string)", "string",
+         PP_ALIGN.RIGHT)
 
     # Middle: the backlog, one card per ticket
     msg_h = I(1.05)
@@ -437,7 +436,7 @@ def slide_reasons(prs):
     ty = by + I(0.4)
     th = my - GAP - ty
     tw = (CW - 2 * GAP) // 3
-    for i, (key, title) in enumerate(TICKETS):
+    for i, (key, title, example) in enumerate(TICKETS):
         tx = M + i * (tw + GAP)
         add_panel(s, tx, ty, tw, th, CARD)
         cx, cw = tx + PAD, tw - 2 * PAD
@@ -456,19 +455,20 @@ def slide_reasons(prs):
         ctf.vertical_anchor = MSO_ANCHOR.MIDDLE
         ctf.paragraphs[0].alignment = PP_ALIGN.CENTER
         add_run(ctf.paragraphs[0], "Story", LABEL, ACCENT, bold=True)
-        add_text(s, cx, ty + PAD + I(0.45), cw, th - 2 * PAD - I(0.45), title,
+        add_text(s, cx, ty + PAD + I(0.45), cw, I(1.0), title,
                  size=22, color=INK, bold=True)
+        add_text(s, cx, ty + th - PAD - I(0.35), cw, I(0.35), example,
+                 size=18, color=MUTED, font=MONO_FONT)
 
-    # Bottom: the conclusion with the term "hohe Kopplung", shown on click
+    # Bottom: the conclusion with the term "niedrige Kohäsion", shown on click
     panel = add_panel(s, M, my, CW, msg_h, CARD)
     tb = add_rich(s, M + PAD, my, CW - 2 * PAD, msg_h, [[
-        ("PeopleGroup", BODY, INK, MONO_FONT, True),
-        (" und ", BODY, INK, BODY_FONT, True),
-        ("DeviationReport", BODY, INK, MONO_FONT, True),
-        (" haben eine ", BODY, INK, BODY_FONT, True),
-        ("hohe Kopplung", BODY, RED, BODY_FONT, True),
+        ("Quantity", BODY, INK, MONO_FONT, True),
+        (" hat eine ", BODY, INK, BODY_FONT, True),
+        ("niedrige Kohäsion", BODY, RED, BODY_FONT, True),
     ], [
-        ("Bei jeder Änderung müssen wir beide ändern.", 20, MUTED, BODY_FONT, False),
+        ("Quantity", 20, MUTED, MONO_FONT, False),
+        (" ändert sich aus ganz verschiedenen Gründen.", 20, MUTED, BODY_FONT, False),
     ]], space_after=2)
     tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
     conclusion = s.shapes.add_group_shape([panel, tb])
@@ -490,7 +490,7 @@ PROBLEMS = [
 
 
 # Short ticket titles for the diagram on slide 7, in the order of TICKETS.
-TICKET_SHORT = ["Sortierung nach Name", "Quadratische Abweichung", "Mittelwert unter 3 m"]
+TICKET_SHORT = ["Gramm, Preis pro kg", "Semikolon als Trennzeichen", "trim mit Zeichenliste"]
 
 
 def slide_why(prs):
@@ -509,7 +509,7 @@ def slide_why(prs):
     class_ys = [TOP + I(0.35), content_bottom - I(0.35) - ch]
     for (y, name) in zip(class_ys, ("PeopleGroup", "DeviationReport")):
         class_box(s, cx, y, cw, ch, name, red=True)
-    for i, ((key, _), title) in enumerate(zip(TICKETS, TICKET_SHORT)):
+    for i, ((key, *_), title) in enumerate(zip(TICKETS, TICKET_SHORT)):
         ty = ty0 + i * (th + tgap)
         add_panel(s, M, ty, tw, th, CARD)
         add_rich(s, M + I(0.2), ty, tw - I(0.35), th, [
