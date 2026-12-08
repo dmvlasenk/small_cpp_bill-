@@ -483,6 +483,78 @@ def slide_reasons(prs):
     ]])
 
 
+# Why low cohesion of Quantity is a problem: (heading, explanation).
+COHESION_PROBLEMS = [
+    ("Unnötige Abhängigkeiten",
+     "ShoppingList braucht Quantity nur für trim"),
+    ("Änderungen treffen Unbeteiligte",
+     "trim geändert – parse und value neu testen"),
+    ("Schwer zu finden",
+     "Wer sucht trim in der Klasse Quantity?"),
+    ("Die Klasse wächst weiter",
+     "Jede Formatfrage landet in Quantity"),
+]
+
+# Part of Quantity each ticket changes, in the order of TICKETS.
+TICKET_PART = ["value(), unit()", "parse()", "trim()"]
+
+
+def slide_cohesion(prs):
+    """Why low cohesion is a problem: three tickets, three unrelated parts of one class."""
+    s = new_slide(prs, "Warum ist niedrige Kohäsion ein Problem?")
+    I = Inches
+
+    msg_h = I(1.0)
+    my = BOTTOM - msg_h
+    content_bottom = my - GAP
+
+    # Left: every ticket leads into its own part of Quantity
+    tw, th, tgap = I(3.1), I(1.0), I(0.35)
+    ty0 = TOP + I(0.25) + (content_bottom - TOP - I(0.25) - 3 * th - 2 * tgap) // 2
+    cx, cw = M + I(3.85), I(2.45)
+    add_panel(s, cx, TOP, cw, content_bottom - TOP, CARD).adjustments[0] = 0.06
+    add_text(s, cx, TOP + I(0.08), cw, I(0.4), "Quantity", size=18, color=INK,
+             font=MONO_FONT, bold=True, align=PP_ALIGN.CENTER)
+    part_h = I(0.8)
+    for i, ((key, *_), title, part) in enumerate(zip(TICKETS, TICKET_SHORT, TICKET_PART)):
+        ty = ty0 + i * (th + tgap)
+        add_panel(s, M, ty, tw, th, CARD)
+        add_rich(s, M + I(0.2), ty, tw - I(0.35), th, [
+            [(key, LABEL, MUTED, MONO_FONT, True)],
+            [(title, 18, INK, BODY_FONT, True)],
+        ], space_after=2).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+        py = ty + (th - part_h) // 2
+        box = class_box(s, cx + I(0.2), py, cw - I(0.4), part_h, part, wrap=False, red=True)
+        box.text_frame.paragraphs[0].runs[0].font.size = Pt(16)
+        c = arrow(s, M + tw, ty + th // 2, cx + I(0.2), ty + th // 2)
+        c.line.width = Pt(1.5)
+
+    # Right: the consequences
+    rx = cx + cw + I(0.5)
+    rw = M + CW - rx
+    num_w = I(0.45)
+    step = (content_bottom - TOP) // len(COHESION_PROBLEMS)
+    for i, (heading, text) in enumerate(COHESION_PROBLEMS):
+        py = TOP + i * step
+        add_text(s, rx, py, num_w, I(0.45), str(i + 1), size=22, color=ACCENT, bold=True)
+        add_rich(s, rx + num_w, py, rw - num_w, step, [
+            [(heading, 22, INK, BODY_FONT, True)],
+            [(text, 18, MUTED, BODY_FONT, False)],
+        ], space_after=2)
+
+    # Bottom: the conclusion, shown on click
+    panel = add_panel(s, M, my, CW, msg_h, CARD)
+    tb = add_rich(s, M + PAD, my, CW - 2 * PAD, msg_h, [
+        [("Niedrige Kohäsion", BODY, RED, BODY_FONT, True),
+         (" macht Klassen schwer verständlich", BODY, INK, BODY_FONT, True)],
+        [("und schwer änderbar.", BODY, INK, BODY_FONT, True)],
+    ], space_after=0)
+    tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    conclusion = s.shapes.add_group_shape([panel, tb])
+    conclusion.name = "Conclusion"
+    appear_on_click(s, conclusion)
+
+
 def slide_coupling(prs):
     """The backlog of slide 6 next to the calls of slide 5: every ticket changes Item and Quantity."""
     s = new_slide(prs, "Was ändert sich im Programm in Zukunft?")
@@ -556,7 +628,7 @@ def slide_why(prs):
     ty0 = TOP + (content_bottom - TOP - 3 * th - 2 * tgap) // 2
     cx, cw, ch = M + I(3.85), I(2.45), I(1.35)
     class_ys = [TOP + I(0.35), content_bottom - I(0.35) - ch]
-    for (y, name) in zip(class_ys, ("PeopleGroup", "DeviationReport")):
+    for (y, name) in zip(class_ys, ("Item", "Quantity")):
         class_box(s, cx, y, cw, ch, name, red=True)
     for i, ((key, *_), title) in enumerate(zip(TICKETS, TICKET_SHORT)):
         ty = ty0 + i * (th + tgap)
@@ -679,7 +751,7 @@ def slide_summary(prs):
 
 # Slide order; slide_api comes after the summary as a backup slide.
 SLIDES = [slide_task, slide_result, slide_tests, slide_integration, slide_classes,
-          slide_reasons, slide_coupling, slide_why, slide_modularization, slide_target, slide_summary, slide_api]
+          slide_reasons, slide_cohesion, slide_coupling, slide_why, slide_modularization, slide_target, slide_summary, slide_api]
 
 
 if __name__ == "__main__":
