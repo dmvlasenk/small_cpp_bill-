@@ -101,8 +101,7 @@ include/, src/               all classes in namespace bill
   quantity.*                 number + optional unit ("2l" → 2, "l"), not negative
   item.*                     a single item: name, unit price, total price, quantity
   shopping_list.*            the items and their total (no I/O)
-  text_utils.*               trim
-  value_parsers.*            text → price (double) / Quantity
+  utils.*                    trim
   error_reporter.*           ErrorReporter interface, StreamErrorReporter ("line N skipped: …")
   shopping_list_parser.*     reads a list from any std::istream: parses "Product, Price, Quantity" lines, skips and reports bad ones
   shopping_list_report.*     BillFormatter interface, ShoppingListReport (the bill output)

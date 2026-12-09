@@ -2,6 +2,7 @@
 
 #include "error_reporter.h"
 #include "item.h"
+#include "quantity.h"
 #include "shopping_list.h"
 
 #include <iosfwd>
@@ -23,6 +24,13 @@ public:
 private:
     // Throws std::invalid_argument if the line is not a valid item
     static Item parseItem(const std::string& line);
+
+    // "2.20" -> 2.2. Throws std::invalid_argument on invalid or negative input.
+    static double parsePrice(const std::string& text);
+
+    // "2l", "0.5kg", "1.5 kg", "3" -> Quantity. Throws std::invalid_argument
+    // on invalid or negative input.
+    static Quantity parseQuantity(const std::string& text);
 
     ErrorReporter& errors_;
 };
