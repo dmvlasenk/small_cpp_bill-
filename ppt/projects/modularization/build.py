@@ -636,43 +636,70 @@ def slide_modularization(prs):
         ], space_after=6)
 
 
-def slide_new_classes(prs):
-    """Like slide 6, for the new architecture: classes and calls, numbered in call order,
-    * = called in a loop. No class description needs an "und" any more."""
-    s = new_slide(prs, "Neue Architektur: Klassen und Aufrufe")
+def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
+    """Classes and calls of the new architecture, like slide 6: numbered in call order,
+    * = called in a loop. compact: lower boxes, one-line labels and Product on the right,
+    for a slide with a ticket above the diagram. Classes named in changed_on_click get a
+    dark blue frame around them on the next click."""
     I = Inches
+    highlights = []
+
+    def box(x, y, w, h, name, description):
+        class_box(s, x, y, w, h, name, description)
+        if name in changed_on_click:  # frame around the box, shown on click
+            d = I(0.03)  # thick frame hugging the box, clear of the call labels
+            frame = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, x - d, y - d,
+                                       w + 2 * d, h + 2 * d)
+            frame.adjustments[0] = (BOX_RADIUS + d) / min(w + 2 * d, h + 2 * d)
+            frame.fill.background()
+            frame.line.color.rgb = ACCENT
+            frame.line.width = Pt(6)
+            frame.shadow.inherit = False
+            highlights.append(frame)
+
+    def one_line(x, y, number, call, result=None):
+        row = [(f"{number}  ", 16, ACCENT, BODY_FONT, True), (call, 16, INK, BODY_FONT, False)]
+        if result:
+            row.append((f"  → {result}", 16, MUTED, BODY_FONT, False))
+        add_rich(s, x, y, I(6.0), I(0.27), [row], space_after=0).text_frame.word_wrap = False
 
     main_h = I(0.85)
-    class_box(s, M, TOP, CW, main_h, "main()",
-              ["öffnet die Dateien und verbindet die Teile"])
-    main_bottom = TOP + main_h
+    box(M, top, CW, main_h, "main()", ["öffnet die Dateien und verbindet die Teile"])
+    main_bottom = top + main_h
 
     # Middle row: parser -> ShoppingList <- report
-    by, bh = I(3.0), I(2.0)
+    by = main_bottom + (I(0.6) if compact else I(0.8))
+    bh = I(1.8) if compact else I(2.0)
     side_w, box_w = I(2.75), I(2.3)  # side boxes just fit the 18-letter class names
     parser_x = M
     report_x = M + CW - side_w
     gap = (CW - 2 * side_w - box_w) // 2
     list_x = parser_x + side_w + gap
-    class_box(s, parser_x, by, side_w, bh, "ShoppingListParser",
-              ["liest die Einkaufsliste", "aus einem Stream"])
-    class_box(s, list_x, by, box_w, bh, "ShoppingList", ["Daten der Einkaufsliste"],
-              accent=True)
-    class_box(s, report_x, by, side_w, bh, "ShoppingListReport", ["gibt die Rechnung aus"])
+    box(parser_x, by, side_w, bh, "ShoppingListParser",
+        ["liest die Einkaufsliste", "aus einem Stream"])
+    box(list_x, by, box_w, bh, "ShoppingList", ["Daten der Einkaufsliste"])
+    box(report_x, by, side_w, bh, "ShoppingListReport", ["gibt die Rechnung aus"])
 
-    # Bottom row: utils under the parser, Product under ShoppingList
-    cy, ch = I(5.95), I(0.95)
-    class_box(s, M, cy, I(2.4), ch, "Utils", ["Hilfsfunktionen"])
-    class_box(s, list_x, cy - I(0.11), box_w, ch, "Product", ["Daten einer Ware"], accent=True)
+    # Bottom row: Utils under the parser; Product under ShoppingList, or on the right
+    cy = by + bh + (I(0.5) if compact else I(0.95))
+    ch = I(0.9) if compact else I(0.95)
+    box(M, cy, I(1.56) if compact else I(2.4), ch, "Utils", ["Hilfsfunktionen"])
+    product_x, product_y = (report_x - I(1.35), cy) if compact else (list_x, cy - I(0.11))
+    box(product_x, product_y, box_w, ch, "Product", ["Daten einer Ware"])
 
     # main -> parser and main -> report
     ax = parser_x + side_w // 2
     arrow(s, ax, main_bottom, ax, by)
-    call_label(s, ax + I(0.15), main_bottom + I(0.1), I(3.0), "1", "read(istream&)",
-               "ShoppingList")
     rx = report_x + side_w // 2
     arrow(s, rx, main_bottom, rx, by)
-    add_rich(s, rx - I(3.17), main_bottom + I(0.15), I(3.0), I(0.27), [
+    if compact:
+        label_y = main_bottom + (by - main_bottom - I(0.27)) // 2
+        one_line(ax + I(0.12), label_y, "1", "read(istream&)", "ShoppingList")
+    else:
+        label_y = main_bottom + I(0.15)
+        call_label(s, ax + I(0.15), main_bottom + I(0.1), I(3.0), "1", "read(istream&)",
+                   "ShoppingList")
+    add_rich(s, rx - I(3.17), label_y, I(3.0), I(0.27), [
         [("5  ", 16, ACCENT, BODY_FONT, True), ("write(", 16, INK, BODY_FONT, False),
          ("ShoppingList", 16, MUTED, BODY_FONT, False), (", ostream&)", 16, INK, BODY_FONT, False)],
     ], space_after=0).text_frame.word_wrap = False
@@ -689,32 +716,70 @@ def slide_new_classes(prs):
 
     calls(parser_x + side_w, list_x, [(I(0.62), "4*", "add(Product)", None)])
     calls(report_x, list_x + box_w, [(I(0.62), "6", "products()", "vector<Product>"),
-                                     (I(1.62), "7", "total()", "double")])
+                                     (bh - I(0.38), "7", "total()", "double")])
 
     # Parser -> utils, straight down
     hx = M + I(0.45)
     arrow(s, hx, by + bh, hx, cy)
-    call_label(s, hx + I(0.15), by + bh + I(0.3), I(1.9), "2*", "trim(string)", h=I(0.3))
+    trim_y = by + bh + (cy - by - bh - I(0.3)) // 2
+    call_label(s, hx + I(0.15), trim_y, I(1.9), "2*", "trim(string)", h=I(0.3))
 
-    # Parser -> Product: out of the side, down the gap, into Product
-    exit_y = by + bh - I(0.3)
-    enter_y = cy + I(0.3)
-    px = list_x - I(0.35)
-    line(s, parser_x + side_w, exit_y, px, exit_y)
-    line(s, px, exit_y, px, enter_y)
-    arrow(s, px, enter_y, list_x, enter_y)
-    # create(name, unit price, quantity, unit), the parameters on their own lines
-    add_rich(s, parser_x + side_w + I(0.12), by + bh + I(0.2), I(1.54), I(1.08), [
-        [("3*  ", 16, ACCENT, BODY_FONT, True), ("create(string,", 16, INK, BODY_FONT, False)],
-        [("double, double,", 16, INK, BODY_FONT, False)],
-        [("string)", 16, INK, BODY_FONT, False)],
-        [("     → Product", 16, MUTED, BODY_FONT, False)],
-    ], space_after=0).text_frame.word_wrap = False
+    if compact:
+        # Parser -> Product: down from the parser, then right along the bottom row
+        px = parser_x + side_w - I(0.15)
+        py = product_y + ch // 2
+        line(s, px, by + bh, px, py)
+        arrow(s, px, py, product_x, py)
+        one_line(px + I(0.12), py - I(0.33), "3*", "create(string, double, double, string)",
+                 "Product")
+    else:
+        # Parser -> Product: out of the side, down the gap, into Product
+        exit_y = by + bh - I(0.3)
+        enter_y = cy + I(0.3)
+        px = list_x - I(0.35)
+        line(s, parser_x + side_w, exit_y, px, exit_y)
+        line(s, px, exit_y, px, enter_y)
+        arrow(s, px, enter_y, list_x, enter_y)
+        # create(name, unit price, quantity, unit), the parameters on their own lines
+        add_rich(s, parser_x + side_w + I(0.12), by + bh + I(0.2), I(1.54), I(1.08), [
+            [("3*  ", 16, ACCENT, BODY_FONT, True), ("create(string,", 16, INK, BODY_FONT, False)],
+            [("double, double,", 16, INK, BODY_FONT, False)],
+            [("string)", 16, INK, BODY_FONT, False)],
+            [("     → Product", 16, MUTED, BODY_FONT, False)],
+        ], space_after=0).text_frame.word_wrap = False
+
+    if highlights:
+        appear_on_click(s, *highlights)
+
+
+def slide_new_classes(prs):
+    new_architecture(new_slide(prs, "Neue Architektur: Klassen und Aufrufe"))
+
+
+def ticket_card(s, x, y, w, h, key, title):
+    """Backlog ticket in the "affected by a change" colours, like the classes it changes."""
+    card = add_panel(s, x, y, w, h, RED_BG)
+    card.line.color.rgb = RED
+    card.line.width = HL_BORDER
+    add_rich(s, x + PAD, y, w - 2 * PAD, h, [
+        [(key, LABEL, HL_DESC, MONO_FONT, True)],
+        [(title, 18, HL_TEXT, BODY_FONT, True)],
+    ], space_after=2).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+
+
+def slide_change_grams(prs):
+    """The first backlog ticket against the new architecture: which classes change now?"""
+    s = new_slide(prs, "Was ändert sich jetzt?")
+    key, title, _ = TICKETS[0]  # BILL-17, Menge in Gramm, Preis pro kg
+    cw, ch = Inches(4.1), Inches(0.8)
+    ticket_card(s, (Inches(13.333) - cw) // 2, Inches(1.2), cw, ch, key, title)
+    new_architecture(s, top=Inches(2.15), compact=True,
+                     changed_on_click={"ShoppingListParser"})
 
 
 SLIDES = [slide_title, slide_task, slide_result, slide_tests, slide_integration, slide_classes,
           slide_reasons, slide_cohesion, slide_coupling, slide_why, slide_modularization,
-          slide_new_classes]
+          slide_new_classes, slide_change_grams]
 
 
 if __name__ == "__main__":
