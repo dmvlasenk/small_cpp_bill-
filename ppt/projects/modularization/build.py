@@ -767,19 +767,27 @@ def ticket_card(s, x, y, w, h, key, title):
     ], space_after=2).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
 
 
-def slide_change_grams(prs):
-    """The first backlog ticket against the new architecture: which classes change now?"""
+def change_slide(prs, ticket, changed):
+    """Backlog ticket against the new architecture: on click a frame marks the classes
+    that change. ticket: index into TICKETS."""
     s = new_slide(prs, "Was ändert sich jetzt?")
-    key, title, _ = TICKETS[0]  # BILL-17, Menge in Gramm, Preis pro kg
+    key, title, _ = TICKETS[ticket]
     cw, ch = Inches(4.1), Inches(0.8)
     ticket_card(s, (Inches(13.333) - cw) // 2, Inches(1.2), cw, ch, key, title)
-    new_architecture(s, top=Inches(2.15), compact=True,
-                     changed_on_click={"ShoppingListParser"})
+    new_architecture(s, top=Inches(2.15), compact=True, changed_on_click=changed)
+
+
+def slide_change_grams(prs):
+    change_slide(prs, 0, {"ShoppingListParser"})  # BILL-17, Menge in Gramm, Preis pro kg
+
+
+def slide_change_separator(prs):
+    change_slide(prs, 1, {"ShoppingListParser"})  # BILL-18, Semikolon als Trennzeichen
 
 
 SLIDES = [slide_title, slide_task, slide_result, slide_tests, slide_integration, slide_classes,
           slide_reasons, slide_cohesion, slide_coupling, slide_why, slide_modularization,
-          slide_new_classes, slide_change_grams]
+          slide_new_classes, slide_change_grams, slide_change_separator]
 
 
 if __name__ == "__main__":
