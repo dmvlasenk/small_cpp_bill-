@@ -7,8 +7,7 @@ Usage:
 The current deck is copied to ppt/projects/modularization/backup/ before every write.
 Requires: python-pptx (pip install python-pptx)
 
-Style comes from ppt/scripts/deck_style.py; the backup API slide is the only slide with
-text below 18 pt.
+Style comes from ppt/scripts/deck_style.py.
 """
 
 import sys
@@ -260,96 +259,6 @@ def slide_integration(prs):
             for bad, warning in FAIL_CASES]
     add_rich(s, M + PAD, y, CW - 2 * PAD, BOTTOM - PAD - y, rows, space_after=6)
 
-
-
-# Public API from include/*.h: header -> [(class, [members])].
-# Parameter names and const/noexcept qualifiers are omitted to fit the slide.
-API_LEFT = [
-    ("person.h", [
-        ("Person", [
-            "Person(std::string, double)",
-            "const std::string& name()",
-            "double height()",
-        ]),
-    ]),
-    ("people_group.h", [
-        ("PeopleGroup", [
-            "explicit PeopleGroup(std::vector<Person>)",
-            "const std::vector<Person>& people()",
-            "std::size_t size()",
-            "double mean_height()",
-            "double deviation_from_mean(const Person&)",
-            "std::vector<Person> sorted_by_height()",
-        ]),
-    ]),
-    ("heights_parser.h", [
-        ("ParseError", [
-            "ParseError(std::size_t, std::string_view)",
-            "std::size_t line()",
-        ]),
-        ("HeightsParser", [
-            "explicit HeightsParser(char = ';')",
-            "std::vector<Person> parse(std::istream&)",
-        ]),
-    ]),
-]
-API_RIGHT = [
-    ("deviation_report.h", [
-        ("DeviationReport", [
-            "explicit DeviationReport(std::string = \"; \")",
-            "void write(const PeopleGroup&, std::ostream&)",
-            "static std::string format_number(double)",
-            "static std::string format_deviation(double)",
-        ]),
-    ]),
-    ("application.h", [
-        ("Application", [
-            "Application(std::ostream&, std::ostream&)",
-            "int run(const std::vector<std::string>&)",
-        ]),
-    ]),
-]
-
-
-def api_column(slide, x, y, w, h, headers, size=15):
-    box = slide.shapes.add_textbox(x, y, w, h)
-    tf = box.text_frame
-    tf.word_wrap = True
-    no_margins(tf)
-    first = True
-    for header, classes in headers:
-        rows = [(header, CODE_ACCENT, True, 6)]
-        for cls, members in classes:
-            rows.append((f"class {cls}", CODE_DIM, True, 0))
-            rows += [(f"  {m}", CODE_FG, False, 0) for m in members]
-        for text, color, bold, before in rows:
-            p = tf.paragraphs[0] if first else tf.add_paragraph()
-            if not first:
-                p.space_before = Pt(before)
-            first = False
-            add_run(p, text, size, color, MONO_FONT, bold)
-
-
-def slide_api(prs):
-    # Backup slide: the full API does not fit at 18 pt, so the code is 15 pt here.
-    s = new_slide(prs, "Öffentliche API nach Header")
-
-    add_panel(s, M, TOP, CW, BOTTOM - TOP, CODE_BG)
-    col_w = Inches(5.85)
-    api_column(s, M + PAD, TOP + PAD, col_w, BOTTOM - TOP - 2 * PAD, API_LEFT)
-    rx = M + PAD + col_w + GAP
-    rw = M + CW - PAD - rx
-    api_column(s, rx, TOP + PAD, rw, Inches(2.7), API_RIGHT)
-
-    # Question card inside the panel, bottom right
-    qh = Inches(1.5)
-    qy = BOTTOM - PAD - qh
-    add_panel(s, rx, qy, rw, qh, CARD)
-    add_text(s, rx + PAD, qy, Inches(0.7), qh, "?", size=48, color=ACCENT,
-             font=HEAD_FONT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
-    add_text(s, rx + PAD + Inches(0.75), qy, rw - 2 * PAD - Inches(0.75), qh,
-             "Gibt es hier ein Problem?", size=28, color=INK, bold=True,
-             anchor=MSO_ANCHOR.MIDDLE)
 
 
 def class_diagram(s):
@@ -727,50 +636,6 @@ def slide_modularization(prs):
         ], space_after=6)
 
 
-def slide_target(prs):
-    s = new_slide(prs, "Zielentwurf: vorher / nachher")
-    I = Inches
-
-    col_w = (CW - I(0.6)) // 2
-    left_x, right_x = M, M + CW - col_w
-    label_h = I(0.45)
-    y = TOP + label_h
-    for x, label, color in ((left_x, "VORHER", RED), (right_x, "NACHHER", OK_GREEN)):
-        add_text(s, x, TOP, col_w, label_h, label, size=LABEL, color=color, bold=True)
-    divider = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, M + CW // 2, TOP,
-                                     M + CW // 2, BOTTOM)
-    divider.line.color.rgb = CARD_LINE
-    divider.line.width = Pt(2)
-
-    step_h = I(0.42)
-    note_h = I(0.75)  # two lines of the note below
-    box_h = (BOTTOM - y - 2 * step_h - note_h) // 3
-
-    # Before: three classes, each with several tasks
-    flow(s, left_x, y, col_w, [
-        ("ShoppingList", ["öffnet die Datei · meldet Fehler an cerr",
-                          "berechnet die Summe · gibt den Bericht aus"], "red", "string line"),
-        ("Item", ["zerlegt die Zeile · speichert die Daten",
-                  "berechnet den Betrag · gibt die Zeile aus"], "red", "string"),
-        ("Quantity", ["liest und speichert Menge, Einheit",
-                      "und trimmt Strings"], "red", None),
-    ], box_h, step_h)
-
-    # After: one decision per part, each ticket of the backlog lands in one place
-    flow(s, right_x, y, col_w, [
-        ("ShoppingListParser", ["zerlegt Zeilen: Trennzeichen (BILL-18)",
-                                "Fehler gehen an den ErrorReporter"], None, "ShoppingList"),
-        ("ShoppingList · Product", ["nur Daten und Summe – keine Ein-/Ausgabe",
-                                            "Menge, Einheit, Preis (BILL-17)"], "accent",
-         "ShoppingList"),
-        ("ShoppingListReport", ["formatiert den Bericht – rechnet nicht"], None, None),
-    ], box_h, step_h)
-    add_text(s, right_x, BOTTOM - note_h, col_w, note_h,
-             "trim liegt in utils (BILL-19), main verbindet die Teile.",
-             size=18, color=MUTED, italic=True, anchor=MSO_ANCHOR.BOTTOM)
-
-
-
 def slide_new_classes(prs):
     """Like slide 6, for the new architecture: classes and calls, numbered in call order,
     * = called in a loop. No class description needs an "und" any more."""
@@ -847,13 +712,9 @@ def slide_new_classes(prs):
     ], space_after=0).text_frame.word_wrap = False
 
 
-def slide_summary(prs):
-    new_slide(prs, "Zusammenfassung")
-
-
-# Slide order; slide_api comes after the summary as a backup slide.
 SLIDES = [slide_title, slide_task, slide_result, slide_tests, slide_integration, slide_classes,
-          slide_reasons, slide_cohesion, slide_coupling, slide_why, slide_modularization, slide_new_classes, slide_target, slide_summary, slide_api]
+          slide_reasons, slide_cohesion, slide_coupling, slide_why, slide_modularization,
+          slide_new_classes]
 
 
 if __name__ == "__main__":

@@ -118,7 +118,7 @@ Every deck lives in its own folder `ppt/projects/<deck>/`, so several decks can 
 
 ```
 ppt/scripts/deck_style.py              shared style: palette, fonts, sizes, layout grid, drawing helpers
-ppt/scripts/deck_cli.py                shared command line: --slide, --insert, --all, --preview, backups
+ppt/scripts/deck_cli.py                shared command line: --slide, --insert, --delete, --all, --preview, backups
 ppt/scripts/render_slides.ps1          slide previews for one deck
 ppt/projects/<deck>/build.py           the slides of this deck
 ppt/projects/<deck>/<deck>.pptx        the generated deck
@@ -143,6 +143,7 @@ python -m pip install --user python-pptx
 $project = "modularization"   # or "ThirdParties"
 python ppt/projects/$project/build.py --slide 3     # rebuild only slide 3, keep the others as they are
 python ppt/projects/$project/build.py --insert 3    # add new slide 3, keep the others as they are
+python ppt/projects/$project/build.py --delete 13 14  # remove slides 13 and 14 (drop them from SLIDES too)
 python ppt/projects/$project/build.py --all         # rebuild the whole deck
 python ppt/projects/$project/build.py --preview $env:TEMP\deck.pptx   # build into another file, deck untouched
 
@@ -154,7 +155,7 @@ powershell -ExecutionPolicy Bypass -File ppt/scripts/render_slides.ps1 -Deck $pr
 ```
 
 Before every write the current deck is copied to `ppt/projects/<deck>/backup/`.
-Without `--slide`, `--insert` or `--all` the script refuses to overwrite an existing deck.
+Without `--slide`, `--insert`, `--delete` or `--all` the script refuses to overwrite an existing deck.
 
 Slides edited by hand in PowerPoint are overwritten when they are rebuilt.
 Copy such edits into the script before running `--all` or `--slide` for that slide.

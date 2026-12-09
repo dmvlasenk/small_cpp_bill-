@@ -57,6 +57,17 @@ def insert_slide(out, slides, number):
     prs.save(out)
 
 
+def delete_slides(out, numbers):
+    """Remove slides <numbers> (1-based) from the existing deck; the other slides stay as
+    they are. Remove their builders from SLIDES too, or --all brings them back."""
+    prs = Presentation(out)
+    ids = prs.slides._sldIdLst
+    for old in [ids[n - 1] for n in sorted(set(numbers))]:
+        prs.part.drop_rel(old.rId)
+        ids.remove(old)
+    prs.save(out)
+
+
 def build_all(out, slides):
     prs = Presentation()
     prs.slide_width, prs.slide_height = Emu(12192000), Inches(7.5)  # exact 16:9
@@ -74,6 +85,8 @@ def run(script, slides, doc):
                         help="rebuild only this slide (1-based) in the existing deck")
     parser.add_argument("--insert", type=int,
                         help="add new slide at this position (1-based) to the existing deck")
+    parser.add_argument("--delete", type=int, nargs="+", metavar="N",
+                        help="remove these slides (1-based) from the existing deck")
     parser.add_argument("--all", action="store_true",
                         help="rebuild the whole deck; overwrites manual edits in every slide")
     parser.add_argument("--preview", type=Path,
@@ -89,6 +102,9 @@ def run(script, slides, doc):
     elif args.insert:
         backup(out)
         insert_slide(out, slides, args.insert)
+    elif args.delete:
+        backup(out)
+        delete_slides(out, args.delete)
     elif args.all or not out.exists():
         backup(out)
         build_all(out, slides)
