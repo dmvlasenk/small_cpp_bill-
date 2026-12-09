@@ -1,25 +1,29 @@
 #pragma once
 
 #include "error_reporter.h"
-#include "item_parser.h"
+#include "item.h"
 #include "shopping_list.h"
 
 #include <iosfwd>
+#include <string>
 
 namespace bill {
 
 // ---------------------------------------------------------------------------
 // Reads a shopping list line by line from any input stream.
+// Line format: "Product, Unit price, Quantity" (spaces around commas optional).
 // Empty lines are ignored; invalid lines are skipped and reported.
 // ---------------------------------------------------------------------------
 class ShoppingListReader {
 public:
-    ShoppingListReader(const ItemParser& parser, ErrorReporter& errors);
+    explicit ShoppingListReader(ErrorReporter& errors);
 
     ShoppingList read(std::istream& in) const;
 
 private:
-    const ItemParser& parser_;
+    // Throws std::invalid_argument if the line is not a valid item
+    static Item parseItem(const std::string& line);
+
     ErrorReporter& errors_;
 };
 

@@ -19,9 +19,8 @@ public:
 };
 
 ShoppingList readText(const std::string& text, RecordingErrorReporter& errors) {
-    const CommaSeparatedItemParser parser;
     std::istringstream in(text);
-    return ShoppingListReader(parser, errors).read(in);
+    return ShoppingListReader(errors).read(in);
 }
 
 }  // namespace
@@ -60,6 +59,51 @@ TEST(reader_skips_and_reports_bad_lines) {
     CHECK_EQ(errors.skipped[1].second, std::string("invalid price: 'abc'"));
     CHECK_EQ(errors.skipped[2].first, 5);
     CHECK_EQ(errors.skipped[2].second, std::string("negative quantity: '-1'"));
+}
+
+TEST(reader_reads_item_fields) {
+    RecordingErrorReporter errors;
+    const auto list = readText("Milk, 2.20, 2l\n", errors);
+    CHECK_EQ(list.items().size(), std::size_t(1));
+    const Item& item = list.items()[0];
+    CHECK_EQ(item.name(), std::string("Milk"));
+    CHECK_NEAR(item.unitPrice(), 2.20, 1e-9);
+    CHECK_NEAR(item.quantity().value(), 2.0, 1e-9);
+    CHECK_EQ(item.quantity().unit(), std::string("l"));
+    CHECK_NEAR(item.totalPrice(), 4.40, 1e-9);
+}
+
+TEST(reader_trims_fields) {
+    RecordingErrorReporter errors;
+    const auto list = readText("  Bread , 1.80 , 1 \r\n", errors);
+    CHECK_EQ(list.items().size(), std::size_t(1));
+    const Item& item = list.items()[0];
+    CHECK_EQ(item.name(), std::string("Bread"));
+    CHECK_NEAR(item.unitPrice(), 1.80, 1e-9);
+    CHECK_NEAR(item.quantity().value(), 1.0, 1e-9);
+    CHECK_EQ(item.quantity().unit(), std::string(""));
+}
+
+TEST(reader_wrong_field_count) {
+    RecordingErrorReporter errors;
+    const auto list = readText("Milk,2.20\nMilk\nMilk,2.20,2l,extra\n", errors);
+    CHECK(list.items().empty());
+    CHECK_EQ(errors.skipped.size(), std::size_t(3));
+    CHECK_EQ(errors.skipped[0].second, std::string("expected 3 fields, found 2"));
+    CHECK_EQ(errors.skipped[1].second, std::string("expected 3 fields, found 1"));
+    CHECK_EQ(errors.skipped[2].second, std::string("expected 3 fields, found 4"));
+}
+
+TEST(reader_invalid_price_and_quantity) {
+    RecordingErrorReporter errors;
+    const auto list =
+        readText("Milk,abc,2\nMilk,,2\nMilk,-1,2\nMilk,2.20,abc\nMilk,2.20,-2\n", errors);
+    CHECK(list.items().empty());
+    CHECK_EQ(errors.skipped.size(), std::size_t(5));
+    CHECK_EQ(errors.skipped[1].second, std::string("invalid price: ''"));
+    CHECK_EQ(errors.skipped[2].second, std::string("invalid price: '-1'"));
+    CHECK_EQ(errors.skipped[3].second, std::string("invalid quantity: 'abc'"));
+    CHECK_EQ(errors.skipped[4].second, std::string("negative quantity: '-2'"));
 }
 
 TEST(stream_error_reporter_format) {

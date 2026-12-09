@@ -9,7 +9,6 @@ add_executable(bill_tests
     test_text_utils.cpp
     test_domain.cpp
     test_value_parsers.cpp
-    test_item_parser.cpp
     test_shopping_list_reader.cpp
     test_bill_formatter.cpp
 )

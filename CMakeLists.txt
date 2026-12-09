@@ -20,7 +20,6 @@ add_library(bill_core STATIC
     src/item.cpp
     src/shopping_list.cpp
     src/value_parsers.cpp
-    src/item_parser.cpp
     src/error_reporter.cpp
     src/shopping_list_reader.cpp
     src/bill_formatter.cpp

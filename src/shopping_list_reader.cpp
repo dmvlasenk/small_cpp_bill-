@@ -1,15 +1,16 @@
 #include "shopping_list_reader.h"
 
 #include "text_utils.h"
+#include "value_parsers.h"
 
 #include <istream>
+#include <sstream>
 #include <stdexcept>
-#include <string>
+#include <vector>
 
 namespace bill {
 
-ShoppingListReader::ShoppingListReader(const ItemParser& parser, ErrorReporter& errors)
-    : parser_(parser), errors_(errors) {}
+ShoppingListReader::ShoppingListReader(ErrorReporter& errors) : errors_(errors) {}
 
 ShoppingList ShoppingListReader::read(std::istream& in) const {
     ShoppingList list;
@@ -19,12 +20,26 @@ ShoppingList ShoppingListReader::read(std::istream& in) const {
         ++lineNo;
         if (trim(line).empty()) continue;
         try {
-            list.add(parser_.parse(line));
+            list.add(parseItem(line));
         } catch (const std::invalid_argument& e) {
             errors_.lineSkipped(lineNo, e.what());
         }
     }
     return list;
+}
+
+Item ShoppingListReader::parseItem(const std::string& line) {
+    std::vector<std::string> fields;
+    std::stringstream ss(line);
+    std::string field;
+    while (std::getline(ss, field, ','))
+        fields.push_back(trim(field));
+
+    if (fields.size() != 3)
+        throw std::invalid_argument("expected 3 fields, found " +
+                                    std::to_string(fields.size()));
+
+    return Item(fields[0], parsePrice(fields[1]), parseQuantity(fields[2]));
 }
 
 }  // namespace bill

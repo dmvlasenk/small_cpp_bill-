@@ -743,28 +743,30 @@ def slide_target(prs):
     divider.line.width = Pt(2)
 
     step_h = I(0.42)
-
-    # Before: three classes, PeopleGroup with four tasks
-    flow(s, left_x, y, col_w, [
-        ("HeightsParser", ["liest Person-Daten"], None, "vector<Person>"),
-        ("PeopleGroup", ["speichert · Mittelwert · Abweichung · sortiert",
-                         "deviation_from_mean() in der Schnittstelle"], "red", "PeopleGroup"),
-        ("DeviationReport", ["fragt PeopleGroup nach der Statistik",
-                             "und formatiert den Bericht"], "red", None),
-    ], I(1.3), step_h)
-
-    # After: one decision per part
     note_h = I(0.75)  # two lines of the note below
-    box_h = (BOTTOM - y - 3 * step_h - note_h) // 4
+    box_h = (BOTTOM - y - 2 * step_h - note_h) // 3
+
+    # Before: three classes, each with several tasks
+    flow(s, left_x, y, col_w, [
+        ("ShoppingList", ["öffnet die Datei · meldet Fehler an cerr",
+                          "berechnet die Summe · gibt den Bericht aus"], "red", "string line"),
+        ("Item", ["zerlegt die Zeile · speichert die Daten",
+                  "berechnet den Betrag · gibt die Zeile aus"], "red", "string"),
+        ("Quantity", ["liest und speichert Menge, Einheit",
+                      "und trimmt Strings"], "red", None),
+    ], box_h, step_h)
+
+    # After: one decision per part, each ticket of the backlog lands in one place
     flow(s, right_x, y, col_w, [
-        ("HeightsParser", ["liest Person-Daten"], None, "vector<Person>"),
-        ("reference_height(people)", ["Mittelwert oder Median? – nur hier entschieden"],
-         "accent", "double ref"),
-        ("deviations(people, ref)", ["reine Funktion"], None, "vector<double>"),
-        ("DeviationReport", ["formatiert und schreibt – kennt keine Statistik"], None, None),
+        ("ShoppingListReader", ["zerlegt Zeilen: Trennzeichen (BILL-18)",
+                                "Fehler gehen an den ErrorReporter"], None, "ShoppingList"),
+        ("ShoppingList · Item · Quantity", ["nur Daten und Summe – keine Ein-/Ausgabe",
+                                            "Menge, Einheit, Preis (BILL-17)"], "accent",
+         "ShoppingList"),
+        ("TextBillFormatter", ["formatiert den Bericht – rechnet nicht"], None, None),
     ], box_h, step_h)
     add_text(s, right_x, BOTTOM - note_h, col_w, note_h,
-             "PeopleGroup entfällt oder bleibt ein einfacher Container.",
+             "trim liegt in text_utils (BILL-19), main verbindet die Teile.",
              size=18, color=MUTED, italic=True, anchor=MSO_ANCHOR.BOTTOM)
 
 
