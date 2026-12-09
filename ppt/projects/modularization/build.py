@@ -748,6 +748,8 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
             [("     → Product", 16, MUTED, BODY_FONT, False)],
         ], space_after=0).text_frame.word_wrap = False
 
+    if len(highlights) > 1:  # all frames come with one click
+        highlights = [s.shapes.add_group_shape(highlights)]
     if highlights:
         appear_on_click(s, *highlights)
 
@@ -767,12 +769,12 @@ def ticket_card(s, x, y, w, h, key, title):
     ], space_after=2).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
 
 
-def change_slide(prs, ticket, changed):
+def change_slide(prs, ticket, changed, card_w=Inches(4.1)):
     """Backlog ticket against the new architecture: on click a frame marks the classes
-    that change. ticket: index into TICKETS."""
+    that change. ticket: index into TICKETS; card_w fits the title on one line."""
     s = new_slide(prs, "Was ändert sich jetzt?")
     key, title, _ = TICKETS[ticket]
-    cw, ch = Inches(4.1), Inches(0.8)
+    cw, ch = card_w, Inches(0.8)
     ticket_card(s, (Inches(13.333) - cw) // 2, Inches(1.2), cw, ch, key, title)
     new_architecture(s, top=Inches(2.15), compact=True, changed_on_click=changed)
 
@@ -785,9 +787,15 @@ def slide_change_separator(prs):
     change_slide(prs, 1, {"ShoppingListParser"})  # BILL-18, Semikolon als Trennzeichen
 
 
+def slide_change_whitespace(prs):
+    # BILL-19, bill --trim ".;": main reads the option, the parser passes it on to trim
+    change_slide(prs, 2, {"main()", "ShoppingListParser", "Utils"}, card_w=Inches(6.3))
+
+
 SLIDES = [slide_title, slide_task, slide_result, slide_tests, slide_integration, slide_classes,
           slide_reasons, slide_cohesion, slide_coupling, slide_why, slide_modularization,
-          slide_new_classes, slide_change_grams, slide_change_separator]
+          slide_new_classes, slide_change_grams, slide_change_separator,
+          slide_change_whitespace]
 
 
 if __name__ == "__main__":
