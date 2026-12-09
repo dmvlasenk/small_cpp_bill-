@@ -19,6 +19,30 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))  # shar
 from deck_cli import run  # noqa: E402
 from deck_style import *  # noqa: E402,F403
 
+TALK = ("Modularisierung in der Softwareentwicklung mit KI "
+        "an einem praktischen Beispiel")
+SUBTITLE = "Vom Problem zur qualitätsgesicherten Implementierung"
+
+
+def slide_title(prs):
+    """Title slide in the ThirdParties style: no slide title line, large heading
+    with a short accent rule below, subtitle and author."""
+    s = prs.slides.add_slide(prs.slide_layouts[6])  # blank
+    s.background.fill.solid()
+    s.background.fill.fore_color.rgb = WHITE
+    I = Inches
+    x, w = M + I(0.52), CW - I(0.6)
+    add_text(s, x, I(1.4), w, I(2.5), TALK,
+             size=40, color=INK, font=HEAD_FONT, bold=True, anchor=MSO_ANCHOR.BOTTOM)
+    rule = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, x, I(4.12), I(1.6), I(0.07))
+    rule.fill.solid()
+    rule.fill.fore_color.rgb = ACCENT
+    rule.line.fill.background()
+    rule.shadow.inherit = False
+    add_text(s, x, I(4.4), w, I(0.6), SUBTITLE, size=BODY, color=MUTED)
+    add_text(s, x, I(4.95), w, I(0.4), "Dr. Dmitry Vlasenko", size=SMALL, color=MUTED)
+
+
 PROMPT = [
     "Schreibe ein objektorientiertes C++-Programm.",
     "Die Eingabe ist eine Textdatei mit einer Einkaufsliste im Format der angehängten "
@@ -750,7 +774,7 @@ def slide_summary(prs):
 
 
 # Slide order; slide_api comes after the summary as a backup slide.
-SLIDES = [slide_task, slide_result, slide_tests, slide_integration, slide_classes,
+SLIDES = [slide_title, slide_task, slide_result, slide_tests, slide_integration, slide_classes,
           slide_reasons, slide_cohesion, slide_coupling, slide_why, slide_modularization, slide_target, slide_summary, slide_api]
 
 

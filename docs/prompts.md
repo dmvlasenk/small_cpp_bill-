@@ -856,3 +856,12 @@ adapter is yours to maintain. - станная конструкция для и�
 ## 2026-12-08
 
 коммить
+
+## 2026-12-09
+
+работаем с презенташкой модуляризайшн. сделай первый слайд со стилем как у ферд партиз. тема "„Modularisierung in der Softwareentwicklung mit KI an einem praktischen Beispiel –  
+vom Problem zur qualitätsgesicherten Implementierung"
+
+## 2026-12-09
+
+коммить.
