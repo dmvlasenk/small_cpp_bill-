@@ -873,3 +873,30 @@ vom Problem zur qualitätsgesicherten Implementierung"
 ## 2026-12-09
 
 коммить.
+
+## 2026-12-09
+
+ничего не меняй, пока не скажу. с точки зрения солида где лучше иметь total - в шоппинг листе или напрямую вычислять в TextBillFormatter
+
+## 2026-12-09
+
+ок. давай сначала на модели данных сосредоточимся. класса прайс убрать. 
+поля в Item:
+ - name: string
+- UnitPrice: double
+- amount: double
+- quantity: Quantity
+
+в Quantity поле текст убрать.
+
+## 2026-12-09
+
+поле амаунт у айтем замени на totalPrice
+
+## 2026-12-09
+
+функцию splitAndTrim убрать.
+
+## 2026-12-09
+
+коммить

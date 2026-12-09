@@ -18,13 +18,13 @@ Apples, 3.50, 1.5kg
 Bread, 1.80, 1
 ```
 
-- The quantity may have a unit (`2l`, `0.5kg`) or none (`1`). The unit is not used in the calculation: amount = price × number.
+- The quantity may have a unit (`2l`, `0.5kg`) or none (`1`). The unit is not used in the calculation: totalPrice = unit price × number.
 - Empty lines are skipped.
 - Invalid lines (not exactly 3 fields, an invalid or negative price/quantity) are skipped, and a message with the line number is printed to `stderr`.
 
 ## Output
 
-Each item is printed with its fields separated by `, ` and the item's amount appended. The last line is the total:
+Each item is printed with its fields separated by `, ` and the item's amount appended. Unit price and amount have two decimals, the quantity is printed as number and unit (`1.5 kg` → `1.5kg`). The last line is the total:
 
 ```
 Milk, 2.20, 2l, 4.40
@@ -87,7 +87,7 @@ ctest --test-dir build -C Debug -L integration --output-on-failure
 
 ## Design (SOLID)
 
-- **SRP** — the domain (`Price`, `Quantity`, `Item`, `ShoppingList`) only holds data and computes amounts; parsing, reading, error reporting and output are separate classes.
+- **SRP** — the domain (`Quantity`, `Item`, `ShoppingList`) only holds data and computes amounts; parsing, reading, error reporting and output are separate classes.
 - **OCP** — a new input format is a new `ItemParser`, a new output format a new `BillFormatter`, without touching existing code.
 - **LSP / ISP** — each interface has a single small method; any implementation can stand in (tests use a recording `ErrorReporter`).
 - **DIP** — `ShoppingListReader` depends on `ItemParser`, `ErrorReporter` and `std::istream`, not on files or `std::cerr`; `main.cpp` picks the concrete classes.
@@ -98,11 +98,11 @@ ctest --test-dir build -C Debug -L integration --output-on-failure
 CMakeLists.txt               build
 cmake/CompilerWarnings.cmake strict compiler warnings (/W4 or -Wall -Wextra -Wpedantic)
 include/, src/               all classes in namespace bill
-  price.*, quantity.*        value objects: number + original text (+ unit), no negatives
-  item.*                     a single item: name, price, quantity, amount
+  quantity.*                 number + optional unit ("2l" → 2, "l"), not negative
+  item.*                     a single item: name, unit price, total price, quantity
   shopping_list.*            the items and their total (no I/O)
-  text_utils.*               trim, split into trimmed fields
-  value_parsers.*            text → Price / Quantity
+  text_utils.*               trim
+  value_parsers.*            text → price (double) / Quantity
   item_parser.*              ItemParser interface, CommaSeparatedItemParser
   error_reporter.*           ErrorReporter interface, StreamErrorReporter ("line N skipped: …")
   shopping_list_reader.*     reads a list from any std::istream, skips and reports bad lines

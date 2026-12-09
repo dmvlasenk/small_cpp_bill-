@@ -1,6 +1,5 @@
 #pragma once
 
-#include "price.h"
 #include "quantity.h"
 
 #include <string>
@@ -12,18 +11,18 @@ namespace bill {
 // ---------------------------------------------------------------------------
 class Item {
 public:
-    Item(std::string name, Price unitPrice, Quantity quantity);
+    // Throws std::invalid_argument if the unit price is negative
+    Item(std::string name, double unitPrice, Quantity quantity);
 
     const std::string& name() const { return name_; }
-    const Price& unitPrice() const { return unitPrice_; }
+    double unitPrice() const { return unitPrice_; }
+    double totalPrice() const { return totalPrice_; }
     const Quantity& quantity() const { return quantity_; }
-
-    // The unit is not used: amount = unit price * number
-    double amount() const { return unitPrice_.value() * quantity_.value(); }
 
 private:
     std::string name_;
-    Price unitPrice_;
+    double unitPrice_;
+    double totalPrice_;  // unitPrice * quantity number; the unit is not used
     Quantity quantity_;
 };
 

@@ -5,10 +5,9 @@
 
 namespace bill {
 
-Quantity::Quantity(double value, std::string unit, std::string text)
-    : value_(value), unit_(std::move(unit)), text_(std::move(text)) {
+Quantity::Quantity(double value, std::string unit) : value_(value), unit_(std::move(unit)) {
     if (value_ < 0)
-        throw std::invalid_argument("negative quantity: '" + text_ + "'");
+        throw std::invalid_argument("negative quantity");
 }
 
 }  // namespace bill

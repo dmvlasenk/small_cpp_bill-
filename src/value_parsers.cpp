@@ -6,7 +6,7 @@
 
 namespace bill {
 
-Price parsePrice(const std::string& text) {
+double parsePrice(const std::string& text) {
     double value = 0.0;
     std::size_t pos = 0;
     try {
@@ -14,9 +14,9 @@ Price parsePrice(const std::string& text) {
     } catch (const std::exception&) {
         pos = 0;
     }
-    if (pos == 0 || pos != text.size())
+    if (pos == 0 || pos != text.size() || value < 0)
         throw std::invalid_argument("invalid price: '" + text + "'");
-    return Price(value, text);
+    return value;
 }
 
 Quantity parseQuantity(const std::string& text) {
@@ -27,7 +27,9 @@ Quantity parseQuantity(const std::string& text) {
     } catch (const std::exception&) {
         throw std::invalid_argument("invalid quantity: '" + text + "'");
     }
-    return Quantity(value, trim(text.substr(pos)), text);
+    if (value < 0)
+        throw std::invalid_argument("negative quantity: '" + text + "'");
+    return Quantity(value, trim(text.substr(pos)));
 }
 
 }  // namespace bill

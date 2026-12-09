@@ -10,16 +10,18 @@ const CommaSeparatedItemParser parser;
 TEST(parser_reads_three_fields) {
     Item item = parser.parse("Milk, 2.20, 2l");
     CHECK_EQ(item.name(), std::string("Milk"));
-    CHECK_EQ(item.unitPrice().text(), std::string("2.20"));
-    CHECK_EQ(item.quantity().text(), std::string("2l"));
-    CHECK_NEAR(item.amount(), 4.40, 1e-9);
+    CHECK_NEAR(item.unitPrice(), 2.20, 1e-9);
+    CHECK_NEAR(item.quantity().value(), 2.0, 1e-9);
+    CHECK_EQ(item.quantity().unit(), std::string("l"));
+    CHECK_NEAR(item.totalPrice(), 4.40, 1e-9);
 }
 
 TEST(parser_trims_fields) {
     Item item = parser.parse("  Bread , 1.80 , 1 \r");
     CHECK_EQ(item.name(), std::string("Bread"));
-    CHECK_EQ(item.unitPrice().text(), std::string("1.80"));
-    CHECK_EQ(item.quantity().text(), std::string("1"));
+    CHECK_NEAR(item.unitPrice(), 1.80, 1e-9);
+    CHECK_NEAR(item.quantity().value(), 1.0, 1e-9);
+    CHECK_EQ(item.quantity().unit(), std::string(""));
 }
 
 TEST(parser_wrong_field_count) {

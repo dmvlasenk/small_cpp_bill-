@@ -15,12 +15,19 @@ std::string money(double value) {
     return os.str();
 }
 
+// Number without trailing zeros followed by the unit: "2l", "1.5kg", "3"
+std::string quantityText(const Quantity& quantity) {
+    std::ostringstream os;
+    os << quantity.value() << quantity.unit();
+    return os.str();
+}
+
 }  // namespace
 
 void TextBillFormatter::write(const ShoppingList& list, std::ostream& out) const {
     for (const auto& item : list.items()) {
-        out << item.name() << ", " << item.unitPrice().text() << ", "
-            << item.quantity().text() << ", " << money(item.amount()) << '\n';
+        out << item.name() << ", " << money(item.unitPrice()) << ", "
+            << quantityText(item.quantity()) << ", " << money(item.totalPrice()) << '\n';
     }
     out << "Total: " << money(list.total()) << '\n';
 }

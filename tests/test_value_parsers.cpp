@@ -13,7 +13,6 @@ TEST(quantity_with_unit) {
     Quantity q = parseQuantity("2l");
     CHECK_NEAR(q.value(), 2.0, 1e-9);
     CHECK_EQ(q.unit(), std::string("l"));
-    CHECK_EQ(q.text(), std::string("2l"));
 }
 
 TEST(quantity_fraction_with_unit) {
@@ -44,10 +43,8 @@ TEST(quantity_negative) {
 }
 
 TEST(price_valid) {
-    Price p = parsePrice("2.20");
-    CHECK_NEAR(p.value(), 2.2, 1e-9);
-    CHECK_EQ(p.text(), std::string("2.20"));
-    CHECK_NEAR(parsePrice("0").value(), 0.0, 1e-9);
+    CHECK_NEAR(parsePrice("2.20"), 2.2, 1e-9);
+    CHECK_NEAR(parsePrice("0"), 0.0, 1e-9);
 }
 
 TEST(price_invalid) {

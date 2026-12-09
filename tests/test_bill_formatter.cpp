@@ -21,25 +21,28 @@ TEST(formatter_empty_list) {
 
 TEST(formatter_items_and_total) {
     ShoppingList list;
-    list.add(Item("Milk", Price(2.2, "2.20"), Quantity(2, "l", "2l")));
-    list.add(Item("Apples", Price(3.5, "3.50"), Quantity(1.5, "kg", "1.5kg")));
-    list.add(Item("Bread", Price(1.8, "1.80"), Quantity(1, "", "1")));
+    list.add(Item("Milk", 2.2, Quantity(2, "l")));
+    list.add(Item("Apples", 3.5, Quantity(1.5, "kg")));
+    list.add(Item("Bread", 1.8, Quantity(1, "")));
     CHECK_EQ(formatted(list), std::string("Milk, 2.20, 2l, 4.40\n"
                                           "Apples, 3.50, 1.5kg, 5.25\n"
                                           "Bread, 1.80, 1, 1.80\n"
                                           "Total: 11.45\n"));
 }
 
-TEST(formatter_keeps_original_price_text) {
+TEST(formatter_price_with_two_decimals) {
     ShoppingList list;
-    list.add(Item("Egg", Price(0.3, "0.3"), Quantity(10, "", "10")));
-    CHECK_EQ(formatted(list), std::string("Egg, 0.3, 10, 3.00\nTotal: 3.00\n"));
+    list.add(Item("Egg", 0.3, Quantity(10, "")));
+    list.add(Item("Pen", 0, Quantity(3, "pcs")));
+    CHECK_EQ(formatted(list), std::string("Egg, 0.30, 10, 3.00\n"
+                                          "Pen, 0.00, 3pcs, 0.00\n"
+                                          "Total: 3.00\n"));
 }
 
-TEST(formatter_rounds_amount) {
+TEST(formatter_rounds_total_price) {
     ShoppingList list;
-    list.add(Item("X", Price(0.333, "0.333"), Quantity(3, "", "3")));
-    CHECK_EQ(formatted(list), std::string("X, 0.333, 3, 1.00\nTotal: 1.00\n"));
+    list.add(Item("X", 0.333, Quantity(3, "")));
+    CHECK_EQ(formatted(list), std::string("X, 0.33, 3, 1.00\nTotal: 1.00\n"));
 }
 
 TEST(formatter_does_not_change_stream_state) {
