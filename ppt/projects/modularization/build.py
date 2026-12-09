@@ -758,17 +758,91 @@ def slide_target(prs):
 
     # After: one decision per part, each ticket of the backlog lands in one place
     flow(s, right_x, y, col_w, [
-        ("ShoppingListReader", ["zerlegt Zeilen: Trennzeichen (BILL-18)",
+        ("ShoppingListParser", ["zerlegt Zeilen: Trennzeichen (BILL-18)",
                                 "Fehler gehen an den ErrorReporter"], None, "ShoppingList"),
         ("ShoppingList · Item · Quantity", ["nur Daten und Summe – keine Ein-/Ausgabe",
                                             "Menge, Einheit, Preis (BILL-17)"], "accent",
          "ShoppingList"),
-        ("TextBillFormatter", ["formatiert den Bericht – rechnet nicht"], None, None),
+        ("ShoppingListReport", ["formatiert den Bericht – rechnet nicht"], None, None),
     ], box_h, step_h)
     add_text(s, right_x, BOTTOM - note_h, col_w, note_h,
              "trim liegt in text_utils (BILL-19), main verbindet die Teile.",
              size=18, color=MUTED, italic=True, anchor=MSO_ANCHOR.BOTTOM)
 
+
+
+def slide_new_classes(prs):
+    """Like slide 6, for the new architecture: classes and calls, numbered in call order,
+    * = called in a loop. No class description needs an "und" any more."""
+    s = new_slide(prs, "Neue Architektur: Klassen und Aufrufe")
+    I = Inches
+
+    main_h = I(0.85)
+    class_box(s, M, TOP, CW, main_h, "main()",
+              ["öffnet die Dateien und verbindet die Teile"])
+    main_bottom = TOP + main_h
+
+    # Middle row: reader -> domain <- formatter
+    by, bh = I(3.0), I(2.0)
+    reader_w, box_w = I(3.0), I(2.5)
+    reader_x = M
+    formatter_x = M + CW - reader_w
+    gap = (CW - 2 * reader_w - box_w) // 2
+    domain_x = reader_x + reader_w + gap
+    class_box(s, reader_x, by, reader_w, bh, "ShoppingListParser",
+              ["liest die Einkaufsliste", "aus einem Stream"])
+    class_box(s, domain_x, by, box_w, bh, "ShoppingList",
+              ["Item, Quantity: nur Daten", "berechnet die Summe"], accent=True)
+    class_box(s, formatter_x, by, reader_w, bh, "ShoppingListReport",
+              ["gibt die Rechnung aus", "rechnet nicht"])
+
+    # Bottom row: helper functions and the error interface, both used by the reader
+    cy, ch = I(6.0), I(0.95)
+    helpers_w = I(2.4)
+    class_box(s, M, cy, helpers_w, ch, "value_parsers",
+              ["parsePrice()", "parseQuantity() · trim()"])
+    class_box(s, domain_x, cy, box_w, ch, "ErrorReporter",
+              ["meldet Zeilenfehler"])
+
+    # main -> reader and main -> formatter
+    ax = reader_x + reader_w // 2
+    arrow(s, ax, main_bottom, ax, by)
+    call_label(s, ax + I(0.15), main_bottom + I(0.1), I(3.0), "1", "read(istream&)",
+               "ShoppingList")
+    fx = formatter_x + reader_w // 2
+    arrow(s, fx, main_bottom, fx, by)
+    call_label(s, fx - I(2.55), main_bottom + I(0.1), I(2.45), "7", "write(list, ostream&)")
+
+    # Reader -> domain (left to right), formatter -> domain (right to left)
+    def calls(x_from, x_to, items):
+        left = min(x_from, x_to)
+        for i, (number, call, result) in enumerate(items):
+            y = by + I(0.62) + i * I(0.6)
+            arrow(s, x_from, y, x_to, y)
+            label_h = I(0.58) if result else I(0.3)  # the label sits right above its arrow
+            call_label(s, left + I(0.12), y - label_h, abs(x_to - x_from) - I(0.12),
+                       number, call, result, h=label_h)
+
+    calls(reader_x + reader_w, domain_x, [("4*", "Item(…)", "Item"),
+                                          ("5*", "add(Item)", None)])
+    calls(formatter_x, domain_x + box_w, [("8", "items()", "vector<Item>"),
+                                          ("9*", "totalPrice()", "double"),
+                                          ("10", "total()", "double")])
+
+    # Reader -> helpers, straight down
+    hx = M + I(0.45)
+    arrow(s, hx, by + bh, hx, cy)
+    call_label(s, hx + I(0.15), by + bh + I(0.08), I(1.9), "2*", "trim(string)", h=I(0.3))
+    call_label(s, hx + I(0.15), by + bh + I(0.45), I(1.9), "3*", "parse…(string)",
+               h=I(0.3))
+
+    # Reader -> ErrorReporter, routed down and right
+    ex = reader_x + reader_w - I(0.2)
+    ey = cy + ch // 2
+    line(s, ex, by + bh, ex, ey)
+    arrow(s, ex, ey, domain_x, ey)
+    call_label(s, ex + I(0.12), ey - I(0.36), domain_x - ex - I(0.12), "6*",
+               "lineSkipped(…)", h=I(0.3))
 
 
 def slide_summary(prs):
@@ -777,7 +851,7 @@ def slide_summary(prs):
 
 # Slide order; slide_api comes after the summary as a backup slide.
 SLIDES = [slide_title, slide_task, slide_result, slide_tests, slide_integration, slide_classes,
-          slide_reasons, slide_cohesion, slide_coupling, slide_why, slide_modularization, slide_target, slide_summary, slide_api]
+          slide_reasons, slide_cohesion, slide_coupling, slide_why, slide_modularization, slide_new_classes, slide_target, slide_summary, slide_api]
 
 
 if __name__ == "__main__":

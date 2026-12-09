@@ -18,7 +18,7 @@ public:
 
 // One line per item "Product, Unit price, Quantity, Amount", then "Total: <sum>".
 // Prices and amounts with two decimals, quantity as number + unit ("1.5kg").
-class TextBillFormatter final : public BillFormatter {
+class ShoppingListReport final : public BillFormatter {
 public:
     void write(const ShoppingList& list, std::ostream& out) const override;
 };

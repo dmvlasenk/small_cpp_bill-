@@ -1,4 +1,4 @@
-#include "bill_formatter.h"
+#include "shopping_list_report.h"
 
 #include <iomanip>
 #include <ostream>
@@ -24,7 +24,7 @@ std::string quantityText(const Quantity& quantity) {
 
 }  // namespace
 
-void TextBillFormatter::write(const ShoppingList& list, std::ostream& out) const {
+void ShoppingListReport::write(const ShoppingList& list, std::ostream& out) const {
     for (const auto& item : list.items()) {
         out << item.name() << ", " << money(item.unitPrice()) << ", "
             << quantityText(item.quantity()) << ", " << money(item.totalPrice()) << '\n';

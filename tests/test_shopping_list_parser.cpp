@@ -1,4 +1,4 @@
-#include "shopping_list_reader.h"
+#include "shopping_list_parser.h"
 #include "test_framework.h"
 
 #include <sstream>
@@ -20,12 +20,12 @@ public:
 
 ShoppingList readText(const std::string& text, RecordingErrorReporter& errors) {
     std::istringstream in(text);
-    return ShoppingListReader(errors).read(in);
+    return ShoppingListParser(errors).read(in);
 }
 
 }  // namespace
 
-TEST(reader_reads_all_items) {
+TEST(parser_reads_all_items) {
     RecordingErrorReporter errors;
     const auto list = readText("Milk, 2.20, 2l\nApples, 3.50, 1.5kg\nBread, 1.80, 1\n", errors);
     CHECK_EQ(list.items().size(), std::size_t(3));
@@ -33,21 +33,21 @@ TEST(reader_reads_all_items) {
     CHECK(errors.skipped.empty());
 }
 
-TEST(reader_ignores_empty_lines) {
+TEST(parser_ignores_empty_lines) {
     RecordingErrorReporter errors;
     const auto list = readText("\nMilk,1,1\n   \n\nBread,2,1", errors);  // last line without newline
     CHECK_NEAR(list.total(), 3.0, 1e-9);
     CHECK(errors.skipped.empty());
 }
 
-TEST(reader_windows_line_endings) {
+TEST(parser_windows_line_endings) {
     RecordingErrorReporter errors;
     const auto list = readText("Milk,1,2\r\nBread,2,1\r\n", errors);
     CHECK_NEAR(list.total(), 4.0, 1e-9);
     CHECK(errors.skipped.empty());
 }
 
-TEST(reader_skips_and_reports_bad_lines) {
+TEST(parser_skips_and_reports_bad_lines) {
     RecordingErrorReporter errors;
     const auto list =
         readText("Milk,1,2\nbroken line\nBread,2,1\nX,abc,1\nY,1,-1\nEgg,1,2\n", errors);
@@ -61,7 +61,7 @@ TEST(reader_skips_and_reports_bad_lines) {
     CHECK_EQ(errors.skipped[2].second, std::string("negative quantity: '-1'"));
 }
 
-TEST(reader_reads_item_fields) {
+TEST(parser_reads_item_fields) {
     RecordingErrorReporter errors;
     const auto list = readText("Milk, 2.20, 2l\n", errors);
     CHECK_EQ(list.items().size(), std::size_t(1));
@@ -73,7 +73,7 @@ TEST(reader_reads_item_fields) {
     CHECK_NEAR(item.totalPrice(), 4.40, 1e-9);
 }
 
-TEST(reader_trims_fields) {
+TEST(parser_trims_fields) {
     RecordingErrorReporter errors;
     const auto list = readText("  Bread , 1.80 , 1 \r\n", errors);
     CHECK_EQ(list.items().size(), std::size_t(1));
@@ -84,7 +84,7 @@ TEST(reader_trims_fields) {
     CHECK_EQ(item.quantity().unit(), std::string(""));
 }
 
-TEST(reader_wrong_field_count) {
+TEST(parser_wrong_field_count) {
     RecordingErrorReporter errors;
     const auto list = readText("Milk,2.20\nMilk\nMilk,2.20,2l,extra\n", errors);
     CHECK(list.items().empty());
@@ -94,7 +94,7 @@ TEST(reader_wrong_field_count) {
     CHECK_EQ(errors.skipped[2].second, std::string("expected 3 fields, found 4"));
 }
 
-TEST(reader_invalid_price_and_quantity) {
+TEST(parser_invalid_price_and_quantity) {
     RecordingErrorReporter errors;
     const auto list =
         readText("Milk,abc,2\nMilk,,2\nMilk,-1,2\nMilk,2.20,abc\nMilk,2.20,-2\n", errors);

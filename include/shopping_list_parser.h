@@ -14,9 +14,9 @@ namespace bill {
 // Line format: "Product, Unit price, Quantity" (spaces around commas optional).
 // Empty lines are ignored; invalid lines are skipped and reported.
 // ---------------------------------------------------------------------------
-class ShoppingListReader {
+class ShoppingListParser {
 public:
-    explicit ShoppingListReader(ErrorReporter& errors);
+    explicit ShoppingListParser(ErrorReporter& errors);
 
     ShoppingList read(std::istream& in) const;
 

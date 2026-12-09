@@ -90,7 +90,7 @@ ctest --test-dir build -C Debug -L integration --output-on-failure
 - **SRP** — the domain (`Quantity`, `Item`, `ShoppingList`) only holds data and computes amounts; parsing, reading, error reporting and output are separate classes.
 - **OCP** — a new output format is a new `BillFormatter`, without touching existing code.
 - **LSP / ISP** — each interface has a single small method; any implementation can stand in (tests use a recording `ErrorReporter`).
-- **DIP** — `ShoppingListReader` depends on `ErrorReporter` and `std::istream`, not on files or `std::cerr`; `main.cpp` picks the concrete classes.
+- **DIP** — `ShoppingListParser` depends on `ErrorReporter` and `std::istream`, not on files or `std::cerr`; `main.cpp` picks the concrete classes.
 
 ## Project structure
 
@@ -104,8 +104,8 @@ include/, src/               all classes in namespace bill
   text_utils.*               trim
   value_parsers.*            text → price (double) / Quantity
   error_reporter.*           ErrorReporter interface, StreamErrorReporter ("line N skipped: …")
-  shopping_list_reader.*     reads a list from any std::istream: parses "Product, Price, Quantity" lines, skips and reports bad ones
-  bill_formatter.*           BillFormatter interface, TextBillFormatter (the bill output)
+  shopping_list_parser.*     reads a list from any std::istream: parses "Product, Price, Quantity" lines, skips and reports bad ones
+  shopping_list_report.*     BillFormatter interface, ShoppingListReport (the bill output)
   main.cpp                   composition root: command line, files, wiring
 tests/                       unit tests, integration cases (tests/data/cases/), tests/cmake/run_case.cmake
 ppt/                         slide decks (one folder per deck) and the scripts that build and preview them

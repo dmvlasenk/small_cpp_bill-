@@ -21,8 +21,8 @@ add_library(bill_core STATIC
     src/shopping_list.cpp
     src/value_parsers.cpp
     src/error_reporter.cpp
-    src/shopping_list_reader.cpp
-    src/bill_formatter.cpp
+    src/shopping_list_parser.cpp
+    src/shopping_list_report.cpp
 )
 target_include_directories(bill_core PUBLIC "${PROJECT_SOURCE_DIR}/include")
 set_project_warnings(bill_core)

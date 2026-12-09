@@ -4,11 +4,11 @@
 // Usage:  bill <input_file> [output_file]
 //
 // main is the composition root: it picks the concrete error reporter
-// and formatter and connects them to the files and console streams.
+// and report and connects them to the files and console streams.
 
-#include "bill_formatter.h"
 #include "error_reporter.h"
-#include "shopping_list_reader.h"
+#include "shopping_list_parser.h"
+#include "shopping_list_report.h"
 
 #include <fstream>
 #include <iostream>
@@ -27,16 +27,16 @@ int main(int argc, char* argv[]) {
             throw std::runtime_error(std::string("cannot open file: ") + argv[1]);
 
         bill::StreamErrorReporter errors(std::cerr);
-        const bill::ShoppingList list = bill::ShoppingListReader(errors).read(in);
+        const bill::ShoppingList list = bill::ShoppingListParser(errors).read(in);
 
-        const bill::TextBillFormatter formatter;
-        formatter.write(list, std::cout);
+        const bill::ShoppingListReport report;
+        report.write(list, std::cout);
 
         if (argc >= 3) {
             std::ofstream out(argv[2]);
             if (!out)
                 throw std::runtime_error(std::string("cannot write output file: ") + argv[2]);
-            formatter.write(list, out);
+            report.write(list, out);
         }
     } catch (const std::exception& e) {
         std::cerr << "error: " << e.what() << '\n';

@@ -9,8 +9,8 @@ add_executable(bill_tests
     test_text_utils.cpp
     test_domain.cpp
     test_value_parsers.cpp
-    test_shopping_list_reader.cpp
-    test_bill_formatter.cpp
+    test_shopping_list_parser.cpp
+    test_shopping_list_report.cpp
 )
 target_link_libraries(bill_tests PRIVATE bill_core)
 set_project_warnings(bill_tests)

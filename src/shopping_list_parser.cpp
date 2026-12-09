@@ -1,4 +1,4 @@
-#include "shopping_list_reader.h"
+#include "shopping_list_parser.h"
 
 #include "text_utils.h"
 #include "value_parsers.h"
@@ -10,9 +10,9 @@
 
 namespace bill {
 
-ShoppingListReader::ShoppingListReader(ErrorReporter& errors) : errors_(errors) {}
+ShoppingListParser::ShoppingListParser(ErrorReporter& errors) : errors_(errors) {}
 
-ShoppingList ShoppingListReader::read(std::istream& in) const {
+ShoppingList ShoppingListParser::read(std::istream& in) const {
     ShoppingList list;
     std::string line;
     int lineNo = 0;
@@ -28,7 +28,7 @@ ShoppingList ShoppingListReader::read(std::istream& in) const {
     return list;
 }
 
-Item ShoppingListReader::parseItem(const std::string& line) {
+Item ShoppingListParser::parseItem(const std::string& line) {
     std::vector<std::string> fields;
     std::stringstream ss(line);
     std::string field;

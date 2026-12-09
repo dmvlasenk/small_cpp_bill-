@@ -1,4 +1,4 @@
-#include "bill_formatter.h"
+#include "shopping_list_report.h"
 #include "test_framework.h"
 
 #include <sstream>
@@ -9,17 +9,17 @@ namespace {
 
 std::string formatted(const ShoppingList& list) {
     std::ostringstream os;
-    TextBillFormatter().write(list, os);
+    ShoppingListReport().write(list, os);
     return os.str();
 }
 
 }  // namespace
 
-TEST(formatter_empty_list) {
+TEST(report_empty_list) {
     CHECK_EQ(formatted(ShoppingList()), std::string("Total: 0.00\n"));
 }
 
-TEST(formatter_items_and_total) {
+TEST(report_items_and_total) {
     ShoppingList list;
     list.add(Item("Milk", 2.2, Quantity(2, "l")));
     list.add(Item("Apples", 3.5, Quantity(1.5, "kg")));
@@ -30,7 +30,7 @@ TEST(formatter_items_and_total) {
                                           "Total: 11.45\n"));
 }
 
-TEST(formatter_price_with_two_decimals) {
+TEST(report_price_with_two_decimals) {
     ShoppingList list;
     list.add(Item("Egg", 0.3, Quantity(10, "")));
     list.add(Item("Pen", 0, Quantity(3, "pcs")));
@@ -39,15 +39,15 @@ TEST(formatter_price_with_two_decimals) {
                                           "Total: 3.00\n"));
 }
 
-TEST(formatter_rounds_total_price) {
+TEST(report_rounds_total_price) {
     ShoppingList list;
     list.add(Item("X", 0.333, Quantity(3, "")));
     CHECK_EQ(formatted(list), std::string("X, 0.33, 3, 1.00\nTotal: 1.00\n"));
 }
 
-TEST(formatter_does_not_change_stream_state) {
+TEST(report_does_not_change_stream_state) {
     std::ostringstream os;
-    TextBillFormatter().write(ShoppingList(), os);
+    ShoppingListReport().write(ShoppingList(), os);
     os << 1.5;
     CHECK_EQ(os.str(), std::string("Total: 0.00\n1.5"));
 }
