@@ -16,7 +16,7 @@ public:
     virtual void write(const ShoppingList& list, std::ostream& out) const = 0;
 };
 
-// One line per item "Product, Unit price, Quantity, Amount", then "Total: <sum>".
+// One line per product "Product, Unit price, Quantity, Amount", then "Total: <sum>".
 // Prices and amounts with two decimals, quantity as number + unit ("1.5kg").
 class ShoppingListReport final : public BillFormatter {
 public:

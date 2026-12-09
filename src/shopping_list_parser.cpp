@@ -5,6 +5,7 @@
 #include <istream>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace bill {
@@ -19,7 +20,7 @@ ShoppingList ShoppingListParser::read(std::istream& in) const {
         ++lineNo;
         if (trim(line).empty()) continue;
         try {
-            list.add(parseItem(line));
+            list.add(parseProduct(line));
         } catch (const std::invalid_argument& e) {
             errors_.lineSkipped(lineNo, e.what());
         }
@@ -27,7 +28,7 @@ ShoppingList ShoppingListParser::read(std::istream& in) const {
     return list;
 }
 
-Item ShoppingListParser::parseItem(const std::string& line) {
+Product ShoppingListParser::parseProduct(const std::string& line) {
     std::vector<std::string> fields;
     std::stringstream ss(line);
     std::string field;
@@ -38,7 +39,9 @@ Item ShoppingListParser::parseItem(const std::string& line) {
         throw std::invalid_argument("expected 3 fields, found " +
                                     std::to_string(fields.size()));
 
-    return Item(fields[0], parsePrice(fields[1]), parseQuantity(fields[2]));
+    const double unitPrice = parsePrice(fields[1]);
+    auto [quantity, unit] = parseQuantity(fields[2]);
+    return Product::create(fields[0], unitPrice, quantity, std::move(unit));
 }
 
 double ShoppingListParser::parsePrice(const std::string& text) {
@@ -54,7 +57,7 @@ double ShoppingListParser::parsePrice(const std::string& text) {
     return value;
 }
 
-Quantity ShoppingListParser::parseQuantity(const std::string& text) {
+std::pair<double, std::string> ShoppingListParser::parseQuantity(const std::string& text) {
     double value = 0.0;
     std::size_t pos = 0;
     try {
@@ -64,7 +67,7 @@ Quantity ShoppingListParser::parseQuantity(const std::string& text) {
     }
     if (value < 0)
         throw std::invalid_argument("negative quantity: '" + text + "'");
-    return Quantity(value, trim(text.substr(pos)));
+    return {value, trim(text.substr(pos))};
 }
 
 }  // namespace bill

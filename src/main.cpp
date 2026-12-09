@@ -1,5 +1,5 @@
-// Shopping list bill: calculates the amount of each item and the grand total.
-// Input format, one item per line:  Product, Unit price, Quantity[Unit]
+// Shopping list bill: calculates the amount of each product and the grand total.
+// Input format, one product per line:  Product, Unit price, Quantity[Unit]
 //   e.g.  Milk, 2.20, 2l
 // Usage:  bill <input_file> [output_file]
 //

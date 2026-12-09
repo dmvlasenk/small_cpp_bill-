@@ -1,10 +1,10 @@
 # small_cpp_bill
 
-A C++17 console program that calculates a bill from a shopping list: the cost of each item and the grand total.
+A C++17 console program that calculates a bill from a shopping list: the cost of each product and the grand total.
 
 ## Input file format
 
-One item per line:
+One product per line:
 
 ```
 Product, Unit price, Quantity[Unit]
@@ -24,7 +24,7 @@ Bread, 1.80, 1
 
 ## Output
 
-Each item is printed with its fields separated by `, ` and the item's amount appended. Unit price and amount have two decimals, the quantity is printed as number and unit (`1.5 kg` → `1.5kg`). The last line is the total:
+Each product is printed with its fields separated by `, ` and the product's total price appended. Unit price and amount have two decimals, the quantity is printed as number and unit (`1.5 kg` → `1.5kg`). The last line is the total:
 
 ```
 Milk, 2.20, 2l, 4.40
@@ -87,7 +87,7 @@ ctest --test-dir build -C Debug -L integration --output-on-failure
 
 ## Design (SOLID)
 
-- **SRP** — the domain (`Quantity`, `Item`, `ShoppingList`) only holds data and computes amounts; parsing, reading, error reporting and output are separate classes.
+- **SRP** — the domain (`Product`, `ShoppingList`) only holds data and computes amounts; parsing, reading, error reporting and output are separate classes.
 - **OCP** — a new output format is a new `BillFormatter`, without touching existing code.
 - **LSP / ISP** — each interface has a single small method; any implementation can stand in (tests use a recording `ErrorReporter`).
 - **DIP** — `ShoppingListParser` depends on `ErrorReporter` and `std::istream`, not on files or `std::cerr`; `main.cpp` picks the concrete classes.
@@ -98,9 +98,8 @@ ctest --test-dir build -C Debug -L integration --output-on-failure
 CMakeLists.txt               build
 cmake/CompilerWarnings.cmake strict compiler warnings (/W4 or -Wall -Wextra -Wpedantic)
 include/, src/               all classes in namespace bill
-  quantity.*                 number + optional unit ("2l" → 2, "l"), not negative
-  item.*                     a single item: name, unit price, total price, quantity
-  shopping_list.*            the items and their total (no I/O)
+  product.*                  a single product: name, unit price, quantity, unit, total price; Product::create
+  shopping_list.*            the products and their total (no I/O)
   utils.*                    trim
   error_reporter.*           ErrorReporter interface, StreamErrorReporter ("line N skipped: …")
   shopping_list_parser.*     reads a list from any std::istream: parses "Product, Price, Quantity" lines, skips and reports bad ones

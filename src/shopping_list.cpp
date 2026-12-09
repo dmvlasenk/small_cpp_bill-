@@ -4,11 +4,11 @@
 
 namespace bill {
 
-void ShoppingList::add(Item item) { items_.push_back(std::move(item)); }
+void ShoppingList::add(Product product) { products_.push_back(std::move(product)); }
 
 double ShoppingList::total() const {
     double sum = 0.0;
-    for (const auto& item : items_) sum += item.totalPrice();
+    for (const auto& product : products_) sum += product.totalPrice();
     return sum;
 }
 

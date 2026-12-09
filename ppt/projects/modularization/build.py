@@ -760,7 +760,7 @@ def slide_target(prs):
     flow(s, right_x, y, col_w, [
         ("ShoppingListParser", ["zerlegt Zeilen: Trennzeichen (BILL-18)",
                                 "Fehler gehen an den ErrorReporter"], None, "ShoppingList"),
-        ("ShoppingList · Item · Quantity", ["nur Daten und Summe – keine Ein-/Ausgabe",
+        ("ShoppingList · Product", ["nur Daten und Summe – keine Ein-/Ausgabe",
                                             "Menge, Einheit, Preis (BILL-17)"], "accent",
          "ShoppingList"),
         ("ShoppingListReport", ["formatiert den Bericht – rechnet nicht"], None, None),
@@ -784,23 +784,21 @@ def slide_new_classes(prs):
 
     # Middle row: parser -> ShoppingList <- report
     by, bh = I(3.0), I(2.0)
-    side_w, box_w = I(3.0), I(2.5)
+    side_w, box_w = I(2.75), I(2.3)  # side boxes just fit the 18-letter class names
     parser_x = M
     report_x = M + CW - side_w
     gap = (CW - 2 * side_w - box_w) // 2
     list_x = parser_x + side_w + gap
     class_box(s, parser_x, by, side_w, bh, "ShoppingListParser",
               ["liest die Einkaufsliste", "aus einem Stream"])
-    class_box(s, list_x, by, box_w, bh, "ShoppingList",
-              ["speichert die Items", "berechnet die Summe"], accent=True)
-    class_box(s, report_x, by, side_w, bh, "ShoppingListReport",
-              ["gibt die Rechnung aus", "rechnet nicht"])
+    class_box(s, list_x, by, box_w, bh, "ShoppingList", ["Daten der Einkaufsliste"],
+              accent=True)
+    class_box(s, report_x, by, side_w, bh, "ShoppingListReport", ["gibt die Rechnung aus"])
 
-    # Bottom row: utils under the parser, Item under ShoppingList
+    # Bottom row: utils under the parser, Product under ShoppingList
     cy, ch = I(5.95), I(0.95)
-    class_box(s, M, cy, I(2.4), ch, "utils", ["trim()"])
-    class_box(s, list_x, cy, box_w, ch, "Item",
-              ["Name, Preis, Menge", "Einheit, Gesamtpreis"], accent=True)
+    class_box(s, M, cy, I(2.4), ch, "Utils", ["Hilfsfunktionen"])
+    class_box(s, list_x, cy - I(0.11), box_w, ch, "Product", ["Daten einer Ware"], accent=True)
 
     # main -> parser and main -> report
     ax = parser_x + side_w // 2
@@ -809,36 +807,44 @@ def slide_new_classes(prs):
                "ShoppingList")
     rx = report_x + side_w // 2
     arrow(s, rx, main_bottom, rx, by)
-    call_label(s, rx - I(2.55), main_bottom + I(0.1), I(2.45), "5", "write(list, ostream&)")
+    add_rich(s, rx - I(3.17), main_bottom + I(0.15), I(3.0), I(0.27), [
+        [("5  ", 16, ACCENT, BODY_FONT, True), ("write(", 16, INK, BODY_FONT, False),
+         ("ShoppingList", 16, MUTED, BODY_FONT, False), (", ostream&)", 16, INK, BODY_FONT, False)],
+    ], space_after=0).text_frame.word_wrap = False
 
     # Parser -> ShoppingList (left to right), report -> ShoppingList (right to left)
     def calls(x_from, x_to, items):
         left = min(x_from, x_to)
-        for i, (number, call, result) in enumerate(items):
-            y = by + I(0.62) + i * I(0.6)
+        for dy, number, call, result in items:
+            y = by + dy
             arrow(s, x_from, y, x_to, y)
             label_h = I(0.58) if result else I(0.3)  # the label sits right above its arrow
             call_label(s, left + I(0.12), y - label_h, abs(x_to - x_from) - I(0.12),
                        number, call, result, h=label_h)
 
-    calls(parser_x + side_w, list_x, [("4*", "add(Item)", None)])
-    calls(report_x, list_x + box_w, [("6", "items()", "vector<Item>"),
-                                     ("7", "total()", "double")])
+    calls(parser_x + side_w, list_x, [(I(0.62), "4*", "add(Product)", None)])
+    calls(report_x, list_x + box_w, [(I(0.62), "6", "products()", "vector<Product>"),
+                                     (I(1.62), "7", "total()", "double")])
 
     # Parser -> utils, straight down
     hx = M + I(0.45)
     arrow(s, hx, by + bh, hx, cy)
     call_label(s, hx + I(0.15), by + bh + I(0.3), I(1.9), "2*", "trim(string)", h=I(0.3))
 
-    # Parser -> Item: out of the side, down the gap, into Item
+    # Parser -> Product: out of the side, down the gap, into Product
     exit_y = by + bh - I(0.3)
     enter_y = cy + I(0.3)
     px = list_x - I(0.35)
     line(s, parser_x + side_w, exit_y, px, exit_y)
     line(s, px, exit_y, px, enter_y)
     arrow(s, px, enter_y, list_x, enter_y)
-    call_label(s, parser_x + side_w + I(0.12), by + bh + I(0.2), px - parser_x - side_w - I(0.2),
-               "3*", "Item(…)", "Item")
+    # create(name, unit price, quantity, unit), the parameters on their own lines
+    add_rich(s, parser_x + side_w + I(0.12), by + bh + I(0.2), I(1.54), I(1.08), [
+        [("3*  ", 16, ACCENT, BODY_FONT, True), ("create(string,", 16, INK, BODY_FONT, False)],
+        [("double, double,", 16, INK, BODY_FONT, False)],
+        [("string)", 16, INK, BODY_FONT, False)],
+        [("     → Product", 16, MUTED, BODY_FONT, False)],
+    ], space_after=0).text_frame.word_wrap = False
 
 
 def slide_summary(prs):

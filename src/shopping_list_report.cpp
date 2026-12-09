@@ -16,18 +16,18 @@ std::string money(double value) {
 }
 
 // Number without trailing zeros followed by the unit: "2l", "1.5kg", "3"
-std::string quantityText(const Quantity& quantity) {
+std::string quantityText(const Product& product) {
     std::ostringstream os;
-    os << quantity.value() << quantity.unit();
+    os << product.quantity() << product.unit();
     return os.str();
 }
 
 }  // namespace
 
 void ShoppingListReport::write(const ShoppingList& list, std::ostream& out) const {
-    for (const auto& item : list.items()) {
-        out << item.name() << ", " << money(item.unitPrice()) << ", "
-            << quantityText(item.quantity()) << ", " << money(item.totalPrice()) << '\n';
+    for (const auto& product : list.products()) {
+        out << product.name() << ", " << money(product.unitPrice()) << ", "
+            << quantityText(product) << ", " << money(product.totalPrice()) << '\n';
     }
     out << "Total: " << money(list.total()) << '\n';
 }

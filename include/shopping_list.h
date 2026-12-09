@@ -1,25 +1,25 @@
 #pragma once
 
-#include "item.h"
+#include "product.h"
 
 #include <vector>
 
 namespace bill {
 
 // ---------------------------------------------------------------------------
-// The whole shopping list: a collection of items and their total.
+// The whole shopping list: a collection of products and their total.
 // Knows nothing about files, parsing or output.
 // ---------------------------------------------------------------------------
 class ShoppingList {
 public:
-    void add(Item item);
+    void add(Product product);
 
-    const std::vector<Item>& items() const { return items_; }
+    const std::vector<Product>& products() const { return products_; }
 
     double total() const;
 
 private:
-    std::vector<Item> items_;
+    std::vector<Product> products_;
 };
 
 }  // namespace bill
