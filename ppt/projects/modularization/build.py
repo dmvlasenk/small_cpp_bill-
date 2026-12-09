@@ -10,6 +10,7 @@ Requires: python-pptx (pip install python-pptx)
 Style comes from ppt/scripts/deck_style.py.
 """
 
+import math
 import sys
 from pathlib import Path
 
@@ -792,10 +793,52 @@ def slide_change_whitespace(prs):
     change_slide(prs, 2, {"main()", "ShoppingListParser", "Utils"}, card_w=Inches(6.3))
 
 
+# Last slide: (heading, explanation) per takeaway
+TAKEAWAYS = [
+    ("KI liefert funktionierenden Code",
+     "Standardmäßig ist aber nicht garantiert, dass die Weiterentwicklung günstig "
+     "und schnell bleibt."),
+    ("Kümmern Sie sich um die Teststrategie",
+     "Verlassen Sie sich dabei nicht auf die KI."),
+    ("Halten Sie sich an die Modularisierung",
+     "Hohe Kohäsion, lose Kopplung: Was sich gemeinsam ändert, liegt in einer Klasse; "
+     "Klassen wissen voneinander nur das Nötigste."),
+]
+
+
+def slide_summary(prs):
+    """Last slide, like the last slide of ThirdParties: one card with three takeaways,
+    each a heading with its explanation below; the takeaways appear one per click,
+    the card with the first one."""
+    s = new_slide(prs, "Kernaussagen")
+    I = Inches
+    ch = BOTTOM - TOP
+    panel = add_panel(s, M, TOP, CW, ch, CARD)
+    tx, tw = M + 2 * PAD, CW - 4 * PAD
+    # Block height from its text (about 90 characters per body line); equal gaps
+    # above, between and below the blocks
+    head_h, line_h = I(0.6), I(0.42)
+    heights = [head_h + math.ceil(len(text) / 90) * line_h for _, text in TAKEAWAYS]
+    gap = (ch - sum(heights)) // (len(TAKEAWAYS) + 1)
+    takeaways = []
+    by = TOP + gap
+    for i, ((head, text), bh) in enumerate(zip(TAKEAWAYS, heights)):
+        title = add_text(s, tx, by, tw, head_h, head, size=28, color=INK,
+                         font=HEAD_FONT, bold=True)
+        body = add_text(s, tx, by + head_h, tw, bh - head_h, text, size=BODY,
+                        color=MUTED)
+        by += bh + gap
+        group = [panel, title, body] if i == 0 else [title, body]
+        takeaway = s.shapes.add_group_shape(group)
+        takeaway.name = f"Takeaway {i + 1}"
+        takeaways.append(takeaway)
+    appear_on_click(s, *takeaways)
+
+
 SLIDES = [slide_title, slide_task, slide_result, slide_tests, slide_integration, slide_classes,
           slide_reasons, slide_cohesion, slide_coupling, slide_why, slide_modularization,
           slide_new_classes, slide_change_grams, slide_change_separator,
-          slide_change_whitespace]
+          slide_change_whitespace, slide_summary]
 
 
 if __name__ == "__main__":
