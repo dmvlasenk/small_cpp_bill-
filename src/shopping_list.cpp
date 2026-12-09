@@ -1,27 +1,10 @@
 #include "shopping_list.h"
 
-#include <fstream>
-#include <iomanip>
-#include <iostream>
-#include <stdexcept>
+#include <utility>
 
-void ShoppingList::load(const std::string& filename) {
-    std::ifstream in(filename);
-    if (!in)
-        throw std::runtime_error("cannot open file: " + filename);
+namespace bill {
 
-    std::string line;
-    int lineNo = 0;
-    while (std::getline(in, line)) {
-        ++lineNo;
-        if (Quantity::trim(line).empty()) continue;
-        try {
-            items_.push_back(Item::fromLine(line));
-        } catch (const std::exception& e) {
-            std::cerr << "line " << lineNo << " skipped: " << e.what() << '\n';
-        }
-    }
-}
+void ShoppingList::add(Item item) { items_.push_back(std::move(item)); }
 
 double ShoppingList::total() const {
     double sum = 0.0;
@@ -29,7 +12,4 @@ double ShoppingList::total() const {
     return sum;
 }
 
-void ShoppingList::print(std::ostream& out) const {
-    for (const auto& item : items_) out << item.toLine() << '\n';
-    out << "Total: " << std::fixed << std::setprecision(2) << total() << '\n';
-}
+}  // namespace bill

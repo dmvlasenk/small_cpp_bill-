@@ -1,28 +1,30 @@
 #pragma once
 
+#include "price.h"
 #include "quantity.h"
 
 #include <string>
 
+namespace bill {
+
 // ---------------------------------------------------------------------------
-// One item of the shopping list
+// One item of the shopping list. Knows nothing about parsing or output.
 // ---------------------------------------------------------------------------
 class Item {
 public:
-    Item(std::string name, std::string priceText, double unitPrice, std::string quantityText);
+    Item(std::string name, Price unitPrice, Quantity quantity);
 
-    // Parses a line "Product, Unit price, Quantity" (spaces are optional)
-    static Item fromLine(const std::string& line);
+    const std::string& name() const { return name_; }
+    const Price& unitPrice() const { return unitPrice_; }
+    const Quantity& quantity() const { return quantity_; }
 
-    double amount() const { return unitPrice_ * quantity_.value(); }
-
-    // Line "Product, Unit price, Quantity, Amount": fields separated by ", "
-    std::string toLine() const;
+    // The unit is not used: amount = unit price * number
+    double amount() const { return unitPrice_.value() * quantity_.value(); }
 
 private:
     std::string name_;
-    std::string priceText_;
-    double unitPrice_;
-    std::string quantityText_;
+    Price unitPrice_;
     Quantity quantity_;
 };
+
+}  // namespace bill

@@ -2,21 +2,24 @@
 
 #include "item.h"
 
-#include <iosfwd>
-#include <string>
 #include <vector>
 
+namespace bill {
+
 // ---------------------------------------------------------------------------
-// The whole shopping list
+// The whole shopping list: a collection of items and their total.
+// Knows nothing about files, parsing or output.
 // ---------------------------------------------------------------------------
 class ShoppingList {
 public:
-    void load(const std::string& filename);
+    void add(Item item);
+
+    const std::vector<Item>& items() const { return items_; }
 
     double total() const;
-
-    void print(std::ostream& out) const;
 
 private:
     std::vector<Item> items_;
 };
+
+}  // namespace bill

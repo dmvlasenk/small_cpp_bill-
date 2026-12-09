@@ -6,9 +6,12 @@ set(TEST_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/data")
 # --- Unit tests ---------------------------------------------------------------
 add_executable(bill_tests
     test_main.cpp
-    test_quantity.cpp
-    test_item.cpp
-    test_shopping_list.cpp
+    test_text_utils.cpp
+    test_domain.cpp
+    test_value_parsers.cpp
+    test_item_parser.cpp
+    test_shopping_list_reader.cpp
+    test_bill_formatter.cpp
 )
 target_link_libraries(bill_tests PRIVATE bill_core)
 set_project_warnings(bill_tests)

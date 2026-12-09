@@ -73,7 +73,7 @@ ctest --test-dir build -C Debug --output-on-failure
 
 Run one group with `ctest -L <label>`:
 
-- `unit` — `bill_tests`, unit tests for `Quantity`, `Item`, `ShoppingList` (a mini framework in `tests/test_framework.h`).
+- `unit` — `bill_tests`, unit tests for every class (a mini framework in `tests/test_framework.h`).
 - `integration` — run the real `bill` program:
   - `report_matches_reference_<case>` — one test per `tests/data/cases/success/<case>.in`.
     `bill` must exit with 0, print `<case>.out` and write it to the output file.
@@ -85,16 +85,29 @@ Run one group with `ctest -L <label>`:
 ctest --test-dir build -C Debug -L integration --output-on-failure
 ```
 
+## Design (SOLID)
+
+- **SRP** — the domain (`Price`, `Quantity`, `Item`, `ShoppingList`) only holds data and computes amounts; parsing, reading, error reporting and output are separate classes.
+- **OCP** — a new input format is a new `ItemParser`, a new output format a new `BillFormatter`, without touching existing code.
+- **LSP / ISP** — each interface has a single small method; any implementation can stand in (tests use a recording `ErrorReporter`).
+- **DIP** — `ShoppingListReader` depends on `ItemParser`, `ErrorReporter` and `std::istream`, not on files or `std::cerr`; `main.cpp` picks the concrete classes.
+
 ## Project structure
 
 ```
 CMakeLists.txt               build
 cmake/CompilerWarnings.cmake strict compiler warnings (/W4 or -Wall -Wextra -Wpedantic)
-include/, src/
-  quantity.*                 parsing of quantity and unit ("2l" → 2, "l")
-  item.*                     a single item: line parsing, amount calculation
-  shopping_list.*            file loading, total, output
-  main.cpp                   entry point, command-line arguments
+include/, src/               all classes in namespace bill
+  price.*, quantity.*        value objects: number + original text (+ unit), no negatives
+  item.*                     a single item: name, price, quantity, amount
+  shopping_list.*            the items and their total (no I/O)
+  text_utils.*               trim, split into trimmed fields
+  value_parsers.*            text → Price / Quantity
+  item_parser.*              ItemParser interface, CommaSeparatedItemParser
+  error_reporter.*           ErrorReporter interface, StreamErrorReporter ("line N skipped: …")
+  shopping_list_reader.*     reads a list from any std::istream, skips and reports bad lines
+  bill_formatter.*           BillFormatter interface, TextBillFormatter (the bill output)
+  main.cpp                   composition root: command line, files, wiring
 tests/                       unit tests, integration cases (tests/data/cases/), tests/cmake/run_case.cmake
 ppt/                         slide decks (one folder per deck) and the scripts that build and preview them
 docs/                        documentation
