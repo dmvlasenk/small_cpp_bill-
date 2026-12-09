@@ -119,12 +119,12 @@ def add_panel(slide, x, y, w, h, fill):
 
 
 def panel_header(slide, x, y, w, label, label_color, name=None, name_color=CODE_ACCENT,
-                 name_font=MONO_FONT):
+                 name_font=MONO_FONT, label_size=LABEL, name_size=SMALL):
     """One header line at the top of a panel: 'LABEL  name'. Returns where content starts."""
-    row = [(label, LABEL, label_color, BODY_FONT, True)]
+    row = [(label, label_size, label_color, BODY_FONT, True)]
     if name:
-        row += [("   ", LABEL, label_color, BODY_FONT, False),
-                (name, SMALL, name_color, name_font, True)]
+        row += [("   ", label_size, label_color, BODY_FONT, False),
+                (name, name_size, name_color, name_font, True)]
     add_rich(slide, x + PAD, y + PAD, w - 2 * PAD, Inches(0.4), [row])
     return y + PAD + HEADER
 
@@ -189,10 +189,10 @@ def class_box(slide, x, y, w, h, name, description=(), *, wrap=True, red=False,
     tf = box.text_frame
     tf.word_wrap = wrap
     tf.vertical_anchor = MSO_ANCHOR.MIDDLE
-    tf.margin_left = tf.margin_right = Inches(0.08)
+    tf.margin_left = tf.margin_right = Inches(0.04)
     name_color = HL_TEXT if red else ACCENT if accent else INK
     rows = [(name, 18, name_color, MONO_FONT, True)]
-    rows += [(line, 15, HL_DESC if red else MUTED, BODY_FONT, False) for line in description]
+    rows += [(line, 18, HL_DESC if red else MUTED, BODY_FONT, False) for line in description]
     for i, (text, size, color, font, bold) in enumerate(rows):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
         p.alignment = PP_ALIGN.CENTER
@@ -212,11 +212,11 @@ def arrow(slide, x1, y1, x2, y2):
 
 def call_label(slide, x, y, w, number, call, result=None, h=Inches(0.6)):
     """Call label: '<n>  call(args)' and, if there is a result, '-> result' below."""
-    size = 16
+    size = 18
     rows = [[(f"{number}  ", size, ACCENT, BODY_FONT, True),
              (call, size, INK, BODY_FONT, False)]]
     if result:
-        rows.append([(f"     → {result}", size, MUTED, BODY_FONT, False)])
+        rows.append([(f"   → {result}", size, MUTED, BODY_FONT, False)])
     box = add_rich(slide, x, y, w, h, rows, space_after=0)
     box.text_frame.word_wrap = False  # every line is explicit
 
