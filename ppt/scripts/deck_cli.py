@@ -68,6 +68,17 @@ def delete_slides(out, numbers):
     prs.save(out)
 
 
+def move_slide(out, source, target):
+    """Move slide <source> to position <target> (1-based) in the existing deck; the slides
+    themselves stay as they are. Reorder SLIDES the same way, or --all undoes the move."""
+    prs = Presentation(out)
+    ids = prs.slides._sldIdLst
+    moved = ids[source - 1]
+    ids.remove(moved)
+    ids.insert(target - 1, moved)
+    prs.save(out)
+
+
 def build_all(out, slides):
     prs = Presentation()
     prs.slide_width, prs.slide_height = Emu(12192000), Inches(7.5)  # exact 16:9
@@ -87,6 +98,8 @@ def run(script, slides, doc):
                         help="add new slide at this position (1-based) to the existing deck")
     parser.add_argument("--delete", type=int, nargs="+", metavar="N",
                         help="remove these slides (1-based) from the existing deck")
+    parser.add_argument("--move", type=int, nargs=2, metavar=("FROM", "TO"),
+                        help="move slide FROM to position TO (1-based) in the existing deck")
     parser.add_argument("--all", action="store_true",
                         help="rebuild the whole deck; overwrites manual edits in every slide")
     parser.add_argument("--preview", type=Path,
@@ -105,6 +118,9 @@ def run(script, slides, doc):
     elif args.delete:
         backup(out)
         delete_slides(out, args.delete)
+    elif args.move:
+        backup(out)
+        move_slide(out, *args.move)
     elif args.all or not out.exists():
         backup(out)
         build_all(out, slides)

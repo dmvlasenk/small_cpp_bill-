@@ -3,6 +3,7 @@
 Usage:
   python ppt/projects/modularization/build.py --slide 5   # rebuild only slide 5, keep the others as they are
   python ppt/projects/modularization/build.py --insert 4  # add new slide 4, keep the others as they are
+  python ppt/projects/modularization/build.py --move 4 5  # move slide 4 to position 5
   python ppt/projects/modularization/build.py --all       # rebuild the whole deck (overwrites manual edits)
 The current deck is copied to ppt/projects/modularization/backup/ before every write.
 Requires: python-pptx (pip install python-pptx)
@@ -50,12 +51,32 @@ def slide_title(prs):
     add_text(s, x, I(4.95), w, I(0.4), "Dr. Dmitry Vlasenko", size=BODY, color=MUTED)
 
 
+GOAL = "Ein Programm so bauen, dass es sich weiterentwickeln lässt."
+QUESTIONS = [
+    "Was ist Modularisierung?",
+    "Warum ist sie bei KI-generiertem Code besonders wichtig?",
+    "Wie wenden wir sie an?",
+]
+
+
+def slide_goal(prs):
+    """Goal of the talk and the three questions it answers; plain text."""
+    s = new_slide(prs, "Ziel heute")
+    I = Inches
+    add_text(s, M, TOP + I(0.3), CW, I(0.6), GOAL, size=BODY, color=INK)
+    add_text(s, M, TOP + I(1.6), CW, I(0.6), "Drei Fragen:", size=BODY, color=INK)
+    add_rich(s, M, TOP + I(2.3), CW, I(2.4), [
+        [(f"{i}. {q}", BODY, INK, BODY_FONT, False)] for i, q in enumerate(QUESTIONS, 1)
+    ], space_after=12)
+
+
 PROMPT = [
     "Schreibe ein objektorientiertes C++-Programm.",
     "Die Eingabe ist eine Textdatei mit einer Einkaufsliste im Format der angehängten "
     "Datei: Artikel, Preis pro Einheit, Menge. Verwende die angehängte Datei zum Testen.",
     "Aufgabe: Hänge an jeden Eintrag den Betrag der Position an und gib am Ende "
     "die Gesamtsumme aus.",
+    "Die Implementierung muss alle Tests bestehen.",
 ]
 
 ATTACHMENT_NAME = "input.txt"
@@ -123,9 +144,9 @@ def slide_result(prs):
     add_run(p, COMMAND, DIAGRAM, INK, MONO_FONT)
 
     # Input and output panels with an arrow between them
-    caption_h = Inches(0.45)
+    msg_h = STRATEGY_SHORT_H
     py = TOP + ch + GAP
-    ph = BOTTOM - caption_h - Inches(0.15) - py
+    ph = BOTTOM - Inches(1.0) - GAP - msg_h - GAP - py   # above both message cards
     aw = Inches(0.45)
     pw = (CW - aw - 2 * Inches(0.15)) // 2
     panels = (
@@ -146,9 +167,21 @@ def slide_result(prs):
     arrow.line.fill.background()
     arrow.shadow.inherit = False
 
-    add_text(s, M, BOTTOM - caption_h, CW, caption_h,
-             "Jede Zeile erhält den Betrag der Position, am Ende die Gesamtsumme  ·  Exit-Code 0",
-             size=BODY, color=MUTED, italic=True, anchor=MSO_ANCHOR.BOTTOM)
+    # Bottom: the conclusion in a light card, below it on click the doubt, large, in a
+    # blue one; both full width
+    dh = Inches(1.0)
+    cy = BOTTOM - dh - GAP - msg_h
+    add_panel(s, M, cy, CW, msg_h, CARD)
+    add_text(s, M + PAD, cy, CW - 2 * PAD, msg_h,
+             "Alles funktioniert, die Tests sind grün – fertig!",
+             size=BODY, color=INK, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    dy = BOTTOM - dh
+    panel = add_panel(s, M, dy, CW, dh, RED_BG)
+    text = add_text(s, M, dy, CW, dh, "Oder nicht?", size=TITLE, color=HL_TEXT,
+                    bold=True, anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER)
+    doubt = s.shapes.add_group_shape([panel, text])
+    doubt.name = "Doubt"
+    appear_on_click(s, doubt)
 
 
 
@@ -165,14 +198,14 @@ CTEST_NAMES = [
 
 
 STRATEGY_H = Inches(1.0)   # height of the strategy message card
+STRATEGY_SHORT_H = Inches(0.75)  # height of a one-line card
 
 
-STRATEGY_SHORT_H = Inches(0.75)  # the one-line variant
-
-
-def strategy_message(s, short=False):
-    """Light card at the bottom: think about your test strategy. short: one line."""
-    bh = STRATEGY_SHORT_H if short else STRATEGY_H
+def strategy_message(s, lines=("Denken Sie über Ihre Teststrategie nach,",
+                                "um die Qualität Ihres Produkts sicherzustellen!")):
+    """Light card at the bottom with a two-line conclusion (default: think about your
+    test strategy)."""
+    bh = STRATEGY_H
     add_panel(s, M, BOTTOM - bh, CW, bh, CARD)
     box = s.shapes.add_textbox(M + PAD, BOTTOM - bh, CW - 2 * PAD, bh)
     tf = box.text_frame
@@ -180,13 +213,9 @@ def strategy_message(s, short=False):
     tf.vertical_anchor = MSO_ANCHOR.MIDDLE
     no_margins(tf)
     p = tf.paragraphs[0]
-    if short:
-        add_run(p, "Denken Sie über Ihre Teststrategie nach – für die Qualität Ihres Produkts!",
-                BODY, INK, bold=True)
-        return
-    add_run(p, "Denken Sie über Ihre Teststrategie nach,", BODY, INK, bold=True)
+    add_run(p, lines[0], BODY, INK, bold=True)
     p.add_line_break()
-    add_run(p, "um die Qualität Ihres Produkts sicherzustellen!", BODY, INK, bold=True)
+    add_run(p, lines[1], BODY, INK, bold=True)
 
 
 def slide_tests(prs):
@@ -248,7 +277,7 @@ FAIL_CASES = [
 
 
 def slide_integration(prs):
-    s = new_slide(prs, "Teststrategie: Integrationstests")
+    s = new_slide(prs, "Qualitätsgesicherte Entwicklung")
 
     # SUCCESS group (top): input and expected report side by side
     sh = Inches(2.55)  # 4 report lines incl. the total
@@ -275,7 +304,7 @@ def slide_integration(prs):
 
     # FAIL group (bottom): one line per case, bad input and the expected warning
     fy = TOP + sh + GAP
-    fb = BOTTOM - STRATEGY_SHORT_H - GAP   # bottom of the FAIL group, above the message
+    fb = BOTTOM - STRATEGY_H - GAP   # bottom of the FAIL group, above the message
     add_panel(s, M, fy, CW, fb - fy, CODE_BG)
     y = panel_header(s, M, fy, CW, "FEHLER", CODE_ACCENT,
                      "ungültige Zeile → erwartete Warnung + erwartete Rechnung ohne die Zeile",
@@ -287,13 +316,14 @@ def slide_integration(prs):
             for bad, warning in FAIL_CASES]
     add_rich(s, M + PAD, y, CW - 2 * PAD, fb - PAD - y, rows, space_after=6)
 
-    # Bottom: the conclusion of the backup slide with the generated tests, in one line
-    strategy_message(s, short=True)
+    # Bottom: the conclusion
+    strategy_message(s, ("Das Programm wird weiterentwickelt –",
+                         "Tests stellen sicher, dass Änderungen nichts kaputt machen."))
 
 
 
 def class_diagram(s):
-    """Classes and calls of slide 5: main -> ShoppingList -> Item -> Quantity.
+    """Classes and calls of slide 5: main -> ShoppingList -> Product -> Quantity.
     In the descriptions "und" marks a place where the class could be split."""
     I = Inches
 
@@ -312,7 +342,7 @@ def class_diagram(s):
     item_x = list_x + list_w + gap
     class_box(s, list_x, by, list_w, bh, "ShoppingList",
               ["liest die Datei", "und summiert", "die Beträge", "und gibt", "die Rechnung aus"])
-    class_box(s, item_x, by, item_w, bh, "Item",
+    class_box(s, item_x, by, item_w, bh, "Product",
               ["zerlegt eine Zeile", "und speichert", "die Daten",
                "und berechnet", "den Betrag", "und gibt", "die Zeile aus"])
     class_box(s, quantity_x, by, quantity_w, bh, "Quantity",
@@ -331,14 +361,14 @@ def class_diagram(s):
             arrow(s, x1, y, x2, y)
             call_label(s, x1 + I(0.12), y - I(0.62), x2 - x1 - I(0.12), number, call, result)
 
-    calls(list_x + list_w, item_x, [("3*", "fromLine(string)", "Item"),
+    calls(list_x + list_w, item_x, [("3*", "fromLine(string)", "Product"),
                                     ("7*", "toLine()", "string"),
                                     ("8*", "amount()", "double")])
     calls(item_x + item_w, quantity_x, [("4", "trim(string)", "string"),
                                         ("5", "parse(string)", "Quantity"),
                                         ("9", "value()", "double")])
 
-    # ShoppingList -> Quantity::trim, routed below Item
+    # ShoppingList -> Quantity::trim, routed below Product
     ey = by + bh + I(0.3)
     sx = list_x + list_w // 2
     qx = quantity_x + quantity_w // 2
@@ -518,17 +548,19 @@ def slide_cohesion(prs):
 
 
 def slide_coupling(prs):
-    """The backlog of slide 6 next to the calls of slide 5: every ticket changes Item and Quantity."""
+    """The backlog of slide 6 next to the calls of slide 5: every ticket changes Product and Quantity."""
     s = new_slide(prs, "Was ändert sich im Programm in Zukunft?")
     I = Inches
 
-    # Top: the Item -> Quantity part of slide 5, without call numbers
+    # Top: the Product -> Quantity part of slide 5, without call numbers
     dy, dh = I(1.15), I(1.9)
-    gap_w, item_w, quantity_w = I(1.95), I(2.9), I(2.4)
-    x0 = (I(13.333) - 2 * gap_w - item_w - quantity_w) // 2
+    # Quantity at the right edge, the arrows start at the left edge: one-line labels
+    item_w, quantity_w = I(2.9), I(2.4)
+    gap_w = (CW - item_w - quantity_w) // 2
+    x0 = M
     ix = x0 + gap_w
     qx = ix + item_w + gap_w
-    class_box(s, ix, dy, item_w, dh, "Item",
+    class_box(s, ix, dy, item_w, dh, "Product",
               ["zerlegt eine Zeile", "und speichert die Daten",
                "und berechnet den Betrag", "und gibt die Zeile aus"])
     class_box(s, qx, dy, quantity_w, dh, "Quantity",
@@ -538,18 +570,18 @@ def slide_coupling(prs):
         for i, (call, result) in enumerate(items):
             y = dy + I(0.6) + i * I(0.62)
             arrow(s, x1, y, x2, y)
-            add_rich(s, x1 + I(0.12), y - I(0.58), x2 - x1 - I(0.12), I(0.6), [
-                [(call, DIAGRAM, INK, BODY_FONT, False)],
-                [(f"     → {result}", DIAGRAM, MUTED, BODY_FONT, False)],
+            add_rich(s, x1 + I(0.12), y - I(0.36), x2 - x1 - I(0.12), I(0.32), [
+                [(call, DIAGRAM, INK, BODY_FONT, False),
+                 (f"  → {result}", DIAGRAM, MUTED, BODY_FONT, False)],
             ], space_after=0)
 
-    calls(x0, ix, [("fromLine(string)", "Item"), ("toLine()", "string"), ("amount()", "double")])
+    calls(x0, ix, [("fromLine(string)", "Product"), ("toLine()", "string"), ("amount()", "double")])
     calls(ix + item_w, qx, [("trim(string)", "string"), ("parse(string)", "Quantity"),
                             ("value()", "double")])
 
     # Middle and bottom: the backlog of slide 6 and the conclusion "hohe Kopplung"
     backlog(s, TOP + I(1.85), [[
-        ("Item", BODY, INK, MONO_FONT, True),
+        ("Product", BODY, INK, MONO_FONT, True),
         (" und ", BODY, INK, BODY_FONT, True),
         ("Quantity", BODY, INK, MONO_FONT, True),
         (" haben eine ", BODY, INK, BODY_FONT, True),
@@ -590,7 +622,7 @@ def slide_why(prs):
     ty0 = TOP + (content_bottom - TOP - 3 * th - 2 * tgap) // 2
     cx, cw, ch = M + tw + I(0.35), I(2.6), I(1.35)
     class_ys = [TOP + I(0.35), content_bottom - I(0.35) - ch]
-    for (y, name) in zip(class_ys, ("Item", "Quantity")):
+    for (y, name) in zip(class_ys, ("Product", "Quantity")):
         class_box(s, cx, y, cw, ch, name, red=True)
     for i, ((key, *_), title) in enumerate(zip(TICKETS, TICKET_SHORT)):
         ty = ty0 + i * (th + tgap)
@@ -620,8 +652,8 @@ def slide_why(prs):
     panel = add_panel(s, M, my, CW, msg_h, CARD)
     tb = add_rich(s, M + PAD, my, CW - 2 * PAD, msg_h, [
         [("Hohe Kopplung", BODY, RED, BODY_FONT, True),
-         (" gefährdet die Qualität", BODY, INK, BODY_FONT, True)],
-        [("und macht die Entwicklung teuer und langsam.", BODY, INK, BODY_FONT, True)],
+         (" macht die Entwicklung teuer, langsam und fehleranfällig.", BODY, INK, BODY_FONT,
+          True)],
     ], space_after=0)
     tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
     conclusion = s.shapes.add_group_shape([panel, tb])
@@ -674,7 +706,10 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
     highlights = []
 
     def box(x, y, w, h, name, description):
-        class_box(s, x, y, w, h, name, description)
+        # narrow compact boxes break long class names after "ShoppingList"
+        shown = name.replace("ShoppingListP", "ShoppingList​P").replace(
+            "ShoppingListR", "ShoppingList​R") if compact else name
+        class_box(s, x, y, w, h, shown, description)
         if name in changed_on_click:  # frame around the box, shown on click
             d = I(0.03)  # thick frame hugging the box, clear of the call labels
             frame = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, x - d, y - d,
@@ -686,11 +721,13 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
             frame.shadow.inherit = False
             highlights.append(frame)
 
-    def one_line(x, y, number, call, result=None):
+    def one_line(x, y, number, call, result=None, w=I(6.0), align=PP_ALIGN.LEFT):
         row = [(f"{number}  ", DIAGRAM, ACCENT, BODY_FONT, True), (call, DIAGRAM, INK, BODY_FONT, False)]
         if result:
             row.append((f"  → {result}", DIAGRAM, MUTED, BODY_FONT, False))
-        add_rich(s, x, y, I(6.0), I(0.27), [row], space_after=0).text_frame.word_wrap = False
+        tf = add_rich(s, x, y, w, I(0.27), [row], space_after=0).text_frame
+        tf.word_wrap = False
+        tf.paragraphs[0].alignment = align
 
     main_h = I(0.85)
     box(M, top, CW, main_h, "main()", ["öffnet die Dateien und verbindet die Teile"])
@@ -699,11 +736,14 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
     # Middle row: parser -> ShoppingList <- report
     by = main_bottom + (I(0.6) if compact else I(0.8))
     bh = I(1.8) if compact else I(2.0)
-    side_w, box_w = I(2.62), I(2.45)  # side boxes just fit the 18-letter class names
     parser_x = M
-    report_x = M + CW - side_w
-    gap = (CW - 2 * side_w - box_w) // 2
-    list_x = parser_x + side_w + gap
+    if compact:  # narrow boxes, long arrows with one-line labels
+        side_w, box_w = I(1.9), I(1.86)
+        list_x, report_x = I(4.59), I(10.42)
+    else:
+        side_w, box_w = I(2.62), I(2.45)  # side boxes just fit the 18-letter class names
+        report_x = M + CW - side_w
+        list_x = parser_x + side_w + (CW - 2 * side_w - box_w) // 2
     box(parser_x, by, side_w, bh, "ShoppingListParser",
         ["liest die Einkaufsliste", "aus einem Stream"])
     box(list_x, by, box_w, bh, "ShoppingList", ["Daten der Einkaufsliste"])
@@ -713,8 +753,8 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
     cy = by + bh + (I(0.5) if compact else I(0.95))
     ch = I(0.9) if compact else I(0.95)
     box(M, cy, I(2.0) if compact else I(2.4), ch, "Utils", ["Hilfsfunktionen"])
-    product_x, product_y = (report_x - I(1.35), cy) if compact else (list_x, cy - I(0.11))
-    box(product_x, product_y, box_w, ch, "Product", ["Daten einer Ware"])
+    product_x, product_y = (M + CW - I(3.97), cy) if compact else (list_x, cy - I(0.11))
+    box(product_x, product_y, I(2.45), ch, "Product", ["Daten einer Ware"])
 
     # main -> parser and main -> report
     ax = parser_x + side_w // 2
@@ -726,8 +766,7 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
         one_line(ax + I(0.12), label_y, "1", "read(istream&)", "ShoppingList")
     else:
         label_y = main_bottom + I(0.15)
-        call_label(s, ax + I(0.15), main_bottom + I(0.1), I(3.0), "1", "read(istream&)",
-                   "ShoppingList")
+        one_line(ax + I(0.15), main_bottom + I(0.1), "1", "read(istream&)", "ShoppingList")
     write = add_rich(s, rx - I(4.15), label_y, I(4.0), I(0.27), [
         [("5  ", DIAGRAM, ACCENT, BODY_FONT, True), ("write(", DIAGRAM, INK, BODY_FONT, False),
          ("ShoppingList", DIAGRAM, MUTED, BODY_FONT, False), (", ostream&)", DIAGRAM, INK, BODY_FONT, False)],
@@ -745,9 +784,19 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
             call_label(s, left + I(0.12), y - label_h, abs(x_to - x_from) - I(0.12),
                        number, call, result, h=label_h)
 
-    calls(parser_x + side_w, list_x, [(I(0.62), "4*", "add(Product)", None)])
-    calls(report_x, list_x + box_w, [(I(0.62), "6", "products()", "vector<Product>"),
-                                     (bh - I(0.38), "7", "total()", "double")])
+    if compact:  # one-line labels; 6 ends at the report, 7 starts under 6
+        y4, y6, y7 = by + I(0.57), by + I(0.57), by + bh - I(0.37)
+        arrow(s, parser_x + side_w, y4, list_x, y4)
+        one_line(parser_x + side_w + I(0.1), y4 - I(0.34), "4*", "add(Product)")
+        lx = report_x - I(3.5)  # "6  products()  → vector<Product>" is about 3.4 in wide
+        for y, number, call, result in ((y6, "6", "products()", "vector<Product>"),
+                                        (y7, "7", "total()", "double")):
+            arrow(s, report_x, y, list_x + box_w, y)
+            one_line(lx, y - I(0.34), number, call, result, w=I(3.5))
+    else:
+        calls(parser_x + side_w, list_x, [(I(0.62), "4*", "add(Product)", None)])
+        calls(report_x, list_x + box_w, [(I(0.62), "6", "products()", "vector<Product>"),
+                                         (bh - I(0.38), "7", "total()", "double")])
 
     # Parser -> utils, straight down
     hx = M + I(0.45)
@@ -756,10 +805,12 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
     call_label(s, hx + I(0.15), trim_y, I(1.9), "2*", "trim(string)", h=I(0.3))
 
     if compact:
-        # Parser -> Product: down from the parser, then right along the bottom row
-        px = parser_x + side_w - I(0.15)
+        # Parser -> Product: out of the side, down, then right along the bottom row
+        px = I(3.4)
         py = product_y + ch // 2
-        line(s, px, by + bh, px, py)
+        exit_y = by + I(1.28)
+        line(s, parser_x + side_w, exit_y, px, exit_y)
+        line(s, px, exit_y, px, py)
         arrow(s, px, py, product_x, py)
         one_line(px + I(0.12), py - I(0.33), "3*", "create(string, double, double, string)",
                  "Product")
@@ -786,7 +837,16 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
 
 
 def slide_new_classes(prs):
-    new_architecture(new_slide(prs, "Neue Architektur: Klassen und Aufrufe"))
+    # the diagram of the ticket slides, without a ticket, and a one-line message below
+    s = new_slide(prs, "Neue Architektur: Klassen und Aufrufe")
+    new_architecture(s, top=TOP, compact=True)
+    bh = STRATEGY_SHORT_H
+    add_panel(s, M, BOTTOM - bh, CW, bh, CARD)
+    tb = add_rich(s, M + PAD, BOTTOM - bh, CW - 2 * PAD, bh, [[
+        ("Die Tests zeigen:", BODY, RED, BODY_FONT, True),
+        (" Das neue Programm verhält sich wie das alte.", BODY, INK, BODY_FONT, True),
+    ]], space_after=0)
+    tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
 
 
 def ticket_card(s, x, y, w, h, key, title):
@@ -865,7 +925,7 @@ def slide_summary(prs):
     appear_on_click(s, *takeaways)
 
 
-SLIDES = [slide_title, slide_task, slide_result, slide_integration, slide_classes,
+SLIDES = [slide_title, slide_goal, slide_task, slide_integration, slide_result, slide_classes,
           slide_reasons, slide_cohesion, slide_coupling, slide_why, slide_modularization,
           slide_new_classes, slide_change_grams, slide_change_separator,
           slide_change_whitespace, slide_summary,
