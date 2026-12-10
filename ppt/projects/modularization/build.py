@@ -395,48 +395,48 @@ TICKETS = [
 ]
 
 
-def backlog_card(s, tx, ty, tw, th, ticket):
-    """One backlog ticket: key and "Story" chip, title, example input at the bottom.
-    Returns its shapes."""
+def example_box(s, x, y, w, h, text):
+    """White box with an example input line, as on slide 6."""
+    box = add_panel(s, x, y, w, h, WHITE)
+    box.adjustments[0] = 0.2
+    box.line.color.rgb = CARD_LINE
+    box.line.width = CARD_BORDER
+    tf = box.text_frame
+    no_margins(tf)
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+    add_run(tf.paragraphs[0], text, DIAGRAM, INK, MONO_FONT)
+    return box
+
+
+def task_card(s, x, y, w, h, task):
+    """One task of slide 6 in a column card: kind, title, example input at the bottom."""
     I = Inches
-    key, title, example = ticket
-    panel = add_panel(s, tx, ty, tw, th, CARD)
-    cx, cw = tx + PAD, tw - 2 * PAD
-    key_box = add_text(s, cx, ty + PAD, cw, I(0.3), key, size=DIAGRAM, color=MUTED,
-                       font=MONO_FONT, bold=True)
-    chip_w = I(0.95)
-    chip = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, cx + cw - chip_w,
-                              ty + PAD - I(0.03), chip_w, I(0.34))
-    chip.adjustments[0] = 0.5
-    chip.fill.solid()
-    chip.fill.fore_color.rgb = WHITE
-    chip.line.fill.background()
-    chip.shadow.inherit = False
-    ctf = chip.text_frame
-    no_margins(ctf)
-    ctf.vertical_anchor = MSO_ANCHOR.MIDDLE
-    ctf.paragraphs[0].alignment = PP_ALIGN.CENTER
-    add_run(ctf.paragraphs[0], "Story", DIAGRAM, ACCENT, bold=True)
-    title_box = add_text(s, cx, ty + PAD + I(0.45), cw, I(1.0), title,
-                         size=BODY, color=INK, bold=True)
-    example_box = add_text(s, cx, ty + th - PAD - I(0.35), cw, I(0.35), example,
-                           size=DIAGRAM, color=MUTED, font=MONO_FONT)
-    return [panel, key_box, chip, title_box, example_box]
+    kind, title, example = task
+    add_panel(s, x, y, w, h, CARD)
+    ex_h = I(0.5)
+    add_rich(s, x + PAD, y + I(0.2), w - 2 * PAD, h - ex_h - I(0.45), [
+        [(kind.upper(), DIAGRAM, MUTED, BODY_FONT, True)],
+        [(title, BODY, INK, BODY_FONT, True)],
+    ], space_after=2)
+    example_box(s, x + PAD, y + h - I(0.2) - ex_h, w - 2 * PAD, ex_h, example)
 
 
 def backlog(s, by, conclusion_rows):
-    """Backlog cards from y = by down, and the conclusion below them, shown on click."""
+    """The tasks of slide 6 as cards from y = by down, and the conclusion below them,
+    shown on click."""
     I = Inches
 
-    # Middle: the backlog, one card per ticket
+    # Middle: one card per task
     msg_h = I(1.05)
     my = BOTTOM - msg_h
-    add_text(s, M, by, CW, I(0.35), "BACKLOG", size=DIAGRAM, color=MUTED, bold=True)
+    add_text(s, M, by, CW, I(0.35), "WAS ALS NÄCHSTES ZU TUN IST", size=DIAGRAM, color=MUTED,
+             bold=True)
     ty = by + I(0.4)
     th = my - GAP - ty
     tw = (CW - 2 * GAP) // 3
-    for i, ticket in enumerate(TICKETS):
-        backlog_card(s, M + i * (tw + GAP), ty, tw, th, ticket)
+    for i, task in enumerate(NEXT_TASKS):
+        task_card(s, M + i * (tw + GAP), ty, tw, th, task)
 
     # Bottom: the conclusion, shown on click
     panel = add_panel(s, M, my, CW, msg_h, CARD)
@@ -477,15 +477,7 @@ def slide_backlog(prs):
             [(title, BODY, INK, BODY_FONT, True)],
         ], space_after=2)
         tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-        ex = add_panel(s, M + CW - PAD - ex_w, cy + (ch - ex_h) // 2, ex_w, ex_h, WHITE)
-        ex.adjustments[0] = 0.2
-        ex.line.color.rgb = CARD_LINE
-        ex.line.width = CARD_BORDER
-        ex_tf = ex.text_frame
-        no_margins(ex_tf)
-        ex_tf.vertical_anchor = MSO_ANCHOR.MIDDLE
-        ex_tf.paragraphs[0].alignment = PP_ALIGN.CENTER
-        add_run(ex_tf.paragraphs[0], example, DIAGRAM, INK, MONO_FONT)
+        ex = example_box(s, M + CW - PAD - ex_w, cy + (ch - ex_h) // 2, ex_w, ex_h, example)
         card = s.shapes.add_group_shape([panel, tb, ex])
         card.name = f"Requirement {i + 1}"
         shown.append(card)
@@ -563,18 +555,19 @@ def slide_cohesion(prs):
     content_bottom = my - GAP
 
     # Left: every ticket leads into its own part of Quantity
-    tw, th, tgap = I(2.6), I(1.0), I(0.35)
+    tw, th, tgap = I(2.6), I(1.2), I(0.25)
     ty0 = TOP + I(0.25) + (content_bottom - TOP - I(0.25) - 3 * th - 2 * tgap) // 2
     cx, cw = M + tw + I(0.35), I(2.7)
     add_panel(s, cx, TOP, cw, content_bottom - TOP, CARD).adjustments[0] = 0.06
     add_text(s, cx, TOP + I(0.08), cw, I(0.4), "Quantity", size=DIAGRAM, color=INK,
              font=MONO_FONT, bold=True, align=PP_ALIGN.CENTER)
     part_h = I(0.8)
-    for i, ((key, *_), title, part) in enumerate(zip(TICKETS, TICKET_SHORT, TICKET_PART)):
+    # the tasks of slide 6: kind and title as there, smaller
+    for i, ((kind, title, _), part) in enumerate(zip(NEXT_TASKS, TICKET_PART)):
         ty = ty0 + i * (th + tgap)
         add_panel(s, M, ty, tw, th, CARD)
         add_rich(s, M + I(0.2), ty, tw - I(0.35), th, [
-            [(key, DIAGRAM, MUTED, MONO_FONT, True)],
+            [(kind.upper(), DIAGRAM, MUTED, BODY_FONT, True)],
             [(title, DIAGRAM, INK, BODY_FONT, True)],
         ], space_after=2).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
         py = ty + (th - part_h) // 2
