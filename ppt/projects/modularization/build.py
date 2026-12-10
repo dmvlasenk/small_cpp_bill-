@@ -1001,7 +1001,7 @@ def slide_summary(prs):
     tx, tw = M + 2 * PAD, CW - 4 * PAD
     # Block height from its text (about 90 characters per body line); equal gaps
     # above, between and below the blocks
-    head_h, line_h = I(0.6), I(0.42)
+    head_h, line_h = I(0.45), I(0.42)  # body right below its heading
     heights = [head_h + math.ceil(len(text) / 90) * line_h for _, text in TAKEAWAYS]
     gap = (ch - sum(heights)) // (len(TAKEAWAYS) + 1)
     takeaways = []
