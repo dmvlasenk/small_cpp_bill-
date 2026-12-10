@@ -386,12 +386,12 @@ def slide_classes(prs):
 
 
 
-# Backlog tickets for slides 6 and 7: (key, title, example). Each one changes Quantity
-# for a different reason.
-TICKETS = [
-    ("BILL-17", "Menge in Gramm, Preis pro kg", "Cheese, 12.90, 250g"),
-    ("BILL-18", "Semikolon als Trennzeichen", "Apples; 3.50; 1,5kg"),
-    ("BILL-19", "Benutzer legt fest, was als Leerzeichen gilt", 'bill --trim ".;" a.txt'),
+# What is to be done next (slide 6 and the slides after it): (kind, title, example
+# input). Each task changes Quantity for a different reason.
+NEXT_TASKS = [
+    ("Feature", "Menge in Gramm, Preis pro kg", "Cheese, 12.90, 250g"),
+    ("Feature", "Semikolon als Trennzeichen", "Apples; 3.50; 1,5kg"),
+    ("Bug", "Zeile nur mit Tab wird nicht ignoriert", "<Tab>"),
 ]
 
 
@@ -430,8 +430,6 @@ def backlog(s, by, conclusion_rows):
     # Middle: one card per task
     msg_h = I(1.05)
     my = BOTTOM - msg_h
-    add_text(s, M, by, CW, I(0.35), "WAS ALS NÄCHSTES ZU TUN IST", size=DIAGRAM, color=MUTED,
-             bold=True)
     ty = by + I(0.4)
     th = my - GAP - ty
     tw = (CW - 2 * GAP) // 3
@@ -447,12 +445,6 @@ def backlog(s, by, conclusion_rows):
     appear_on_click(s, conclusion)
 
 
-# Slide 6: what is to be done next: (kind, title, example input)
-NEXT_TASKS = [
-    ("Feature", TICKETS[0][1], TICKETS[0][2]),
-    ("Feature", TICKETS[1][1], TICKETS[1][2]),
-    ("Bug", "Zeile nur mit Tab wird nicht ignoriert", "<Tab>"),
-]
 
 
 def slide_backlog(prs):
@@ -541,7 +533,7 @@ COHESION_PROBLEMS = [
      "Jede Formatfrage landet in Quantity"),
 ]
 
-# Part of Quantity each ticket changes, in the order of TICKETS.
+# Part of Quantity each task changes, in the order of NEXT_TASKS.
 TICKET_PART = ["value()", "create()", "trim()"]
 
 
@@ -642,7 +634,7 @@ def slide_coupling(prs):
         (" haben eine ", BODY, INK, BODY_FONT, True),
         ("hohe Kopplung", BODY, RED, BODY_FONT, True),
     ], [
-        ("Bei jeder Änderung müssen wir beide ändern.", BODY, MUTED, BODY_FONT, False),
+        ("Bei Änderungen müssen wir beide ändern.", BODY, MUTED, BODY_FONT, False),
     ]])
 
 
@@ -659,8 +651,6 @@ PROBLEMS = [
 ]
 
 
-# Short ticket titles for the diagram on slide 8, in the order of TICKETS.
-TICKET_SHORT = ["Gramm, Preis pro kg", "Semikolon als Trennzeichen", "Eigene Leerzeichen"]
 
 
 def slide_why(prs):
@@ -673,17 +663,17 @@ def slide_why(prs):
     content_bottom = my - GAP
 
     # Left: every ticket leads into both classes
-    tw, th, tgap = I(2.6), I(1.0), I(0.35)
+    tw, th, tgap = I(2.6), I(1.2), I(0.25)
     ty0 = TOP + (content_bottom - TOP - 3 * th - 2 * tgap) // 2
     cx, cw, ch = M + tw + I(0.35), I(2.6), I(1.35)
     class_ys = [TOP + I(0.35), content_bottom - I(0.35) - ch]
     for (y, name) in zip(class_ys, ("Product", "Quantity")):
         class_box(s, cx, y, cw, ch, name, red=True)
-    for i, ((key, *_), title) in enumerate(zip(TICKETS, TICKET_SHORT)):
+    for i, (kind, title, _) in enumerate(NEXT_TASKS):
         ty = ty0 + i * (th + tgap)
         add_panel(s, M, ty, tw, th, CARD)
         add_rich(s, M + I(0.2), ty, tw - I(0.35), th, [
-            [(key, DIAGRAM, MUTED, MONO_FONT, True)],
+            [(kind.upper(), DIAGRAM, MUTED, BODY_FONT, True)],
             [(title, DIAGRAM, INK, BODY_FONT, True)],
         ], space_after=2).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
         for y in class_ys:
@@ -752,6 +742,35 @@ def slide_modularization(prs):
         ], space_after=6)
 
 
+# Slide 13: the refactoring task for Claude
+REFACTOR_PROMPT = ["Ändere den Code nach dem Prinzip der Modularisierung.",
+                   "Es soll folgende Klassen geben:"]
+REFACTOR_CLASSES = [  # (class, responsibility)
+    ("ShoppingListParser", "liest die Einkaufsliste aus einem Stream"),
+    ("ShoppingListReport", "gibt die Rechnung aus"),
+    ("ShoppingList", "Daten der Einkaufsliste"),
+    ("Product", "Daten einer Ware"),
+]
+REFACTOR_UTILS = ("Die Funktion ", "trim", " kommt in eine eigene Datei ", "utils")
+
+
+def slide_refactor_task(prs):
+    """The prompt for the refactoring, in the prompt card of slide 3."""
+    s = new_slide(prs, "Aufgabe für Claude: Modularisierung")
+    add_panel(s, M, TOP, CW, BOTTOM - TOP, CARD)
+    # not one prompt: the gist of several prompts
+    y = panel_header(s, M, TOP, CW, "KURZFASSUNG MEHRERER PROMPTS", MUTED,
+                     label_size=DIAGRAM, name_size=DIAGRAM)
+    rows = [[(line, BODY, INK, BODY_FONT, False)] for line in REFACTOR_PROMPT]
+    for name, duty in REFACTOR_CLASSES:
+        rows.append([("•  ", BODY, INK, BODY_FONT, False),
+                     (name, BODY, INK, MONO_FONT, True),
+                     (f" – {duty}", BODY, INK, BODY_FONT, False)])
+    rows.append([(part, BODY, INK, MONO_FONT if i % 2 else BODY_FONT, bool(i % 2))
+                 for i, part in enumerate(REFACTOR_UTILS)])
+    add_rich(s, M + PAD, y, CW - 2 * PAD, BOTTOM - PAD - y, rows, space_after=14)
+
+
 def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
     """Classes and calls of the new architecture, like slide 6: numbered in call order,
     * = called in a loop. compact: lower boxes, one-line labels and Product on the right,
@@ -818,13 +837,13 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
     arrow(s, rx, main_bottom, rx, by)
     if compact:
         label_y = main_bottom + (by - main_bottom - I(0.27)) // 2
-        one_line(ax + I(0.12), label_y, "1", "read(istream&)", "ShoppingList")
+        one_line(ax + I(0.12), label_y, "1", "read(istream)", "ShoppingList")
     else:
         label_y = main_bottom + I(0.15)
-        one_line(ax + I(0.15), main_bottom + I(0.1), "1", "read(istream&)", "ShoppingList")
+        one_line(ax + I(0.15), main_bottom + I(0.1), "1", "read(istream)", "ShoppingList")
     write = add_rich(s, rx - I(4.15), label_y, I(4.0), I(0.27), [
         [("5  ", DIAGRAM, ACCENT, BODY_FONT, True), ("write(", DIAGRAM, INK, BODY_FONT, False),
-         ("ShoppingList", DIAGRAM, MUTED, BODY_FONT, False), (", ostream&)", DIAGRAM, INK, BODY_FONT, False)],
+         ("ShoppingList", DIAGRAM, MUTED, BODY_FONT, False), (", ostream)", DIAGRAM, INK, BODY_FONT, False)],
     ], space_after=0).text_frame
     write.word_wrap = False
     write.paragraphs[0].alignment = PP_ALIGN.RIGHT  # ends left of the arrow
@@ -904,38 +923,39 @@ def slide_new_classes(prs):
     tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
 
 
-def ticket_card(s, x, y, w, h, key, title):
-    """Backlog ticket in the "affected by a change" colours, like the classes it changes."""
+def ticket_card(s, x, y, w, h, kind, title):
+    """Task in the "affected by a change" colours, like the classes it changes."""
     card = add_panel(s, x, y, w, h, RED_BG)
     card.line.color.rgb = RED
     card.line.width = HL_BORDER
     add_rich(s, x + PAD, y, w - 2 * PAD, h, [
-        [(key, DIAGRAM, HL_DESC, MONO_FONT, True)],
+        [(kind.upper(), DIAGRAM, HL_DESC, BODY_FONT, True)],
         [(title, DIAGRAM, HL_TEXT, BODY_FONT, True)],
     ], space_after=2).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
 
 
 def change_slide(prs, ticket, changed, card_w=Inches(4.1)):
-    """Backlog ticket against the new architecture: on click a frame marks the classes
-    that change. ticket: index into TICKETS; card_w fits the title on one line."""
+    """Task against the new architecture: on click a frame marks the classes that
+    change. ticket: index into NEXT_TASKS; card_w fits the title on one line."""
     s = new_slide(prs, "Was ändert sich jetzt?")
-    key, title, _ = TICKETS[ticket]
+    kind, title, _ = NEXT_TASKS[ticket]
     cw, ch = card_w, Inches(0.8)
-    ticket_card(s, (Inches(13.333) - cw) // 2, Inches(1.2), cw, ch, key, title)
+    ticket_card(s, (Inches(13.333) - cw) // 2, Inches(1.2), cw, ch, kind, title)
     new_architecture(s, top=Inches(2.15), compact=True, changed_on_click=changed)
 
 
 def slide_change_grams(prs):
-    change_slide(prs, 0, {"ShoppingListParser"})  # BILL-17, Menge in Gramm, Preis pro kg
+    change_slide(prs, 0, {"ShoppingListParser"})  # Menge in Gramm, Preis pro kg
 
 
 def slide_change_separator(prs):
-    change_slide(prs, 1, {"ShoppingListParser"})  # BILL-18, Semikolon als Trennzeichen
+    change_slide(prs, 1, {"ShoppingListParser"})  # Semikolon als Trennzeichen
 
 
 def slide_change_whitespace(prs):
-    # BILL-19, bill --trim ".;": main reads the option, the parser passes it on to trim
-    change_slide(prs, 2, {"main()", "ShoppingListParser", "Utils"}, card_w=Inches(6.3))
+    # Bug "Zeile nur mit Tab wird nicht ignoriert": only trim in Utils has to treat the
+    # tab as whitespace
+    change_slide(prs, 2, {"Utils"}, card_w=Inches(5.2))
 
 
 # Last slide: (heading, explanation) per takeaway
@@ -982,6 +1002,7 @@ def slide_summary(prs):
 
 SLIDES = [slide_title, slide_goal, slide_task, slide_integration, slide_result,
           slide_backlog, slide_classes, slide_reasons, slide_cohesion, slide_coupling, slide_why, slide_modularization,
+          slide_refactor_task,
           slide_new_classes, slide_change_grams, slide_change_separator,
           slide_change_whitespace, slide_summary,
           slide_tests]  # backup
