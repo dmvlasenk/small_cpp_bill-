@@ -961,13 +961,13 @@ def slide_change_whitespace(prs):
 # Last slide: (heading, explanation) per takeaway
 TAKEAWAYS = [
     ("KI liefert funktionierenden Code",
-     "Standardmäßig ist aber nicht garantiert, dass die Weiterentwicklung günstig "
-     "und schnell bleibt."),
-    ("Kümmern Sie sich um die Teststrategie",
-     "Verlassen Sie sich dabei nicht auf die KI."),
-    ("Halten Sie sich an die Modularisierung",
+     "Ob er sich später leicht ändern lässt, darauf achtet die KI nicht von selbst."),
+    ("Was ist Modularisierung?",
      "Hohe Kohäsion, lose Kopplung: Was sich gemeinsam ändert, liegt in einer Klasse; "
      "Klassen wissen voneinander nur das Nötigste."),
+    ("Wozu brauchen wir Modularisierung?",
+     "Eine Änderung betrifft nur eine Klasse – so bleibt die Weiterentwicklung "
+     "günstig und schnell."),
 ]
 
 
