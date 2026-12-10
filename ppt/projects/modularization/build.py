@@ -118,7 +118,7 @@ def slide_task(prs):
 
 
 
-COMMAND = r".\build\bin\Release\bill.exe tests\data\sample.txt"
+COMMAND = "bill.exe Input.txt Output.txt"
 
 # Real output of the command above (exit code 0), captured from the Release build.
 OUTPUT = [
@@ -140,7 +140,6 @@ def slide_result(prs):
     tf.vertical_anchor = MSO_ANCHOR.MIDDLE
     no_margins(tf)
     p = tf.paragraphs[0]
-    add_run(p, "PS> ", DIAGRAM, MUTED, MONO_FONT, bold=True)
     add_run(p, COMMAND, DIAGRAM, INK, MONO_FONT)
 
     # Input and output panels with an arrow between them
@@ -150,13 +149,14 @@ def slide_result(prs):
     aw = Inches(0.45)
     pw = (CW - aw - 2 * Inches(0.15)) // 2
     panels = (
-        (M, "EINGABE", "sample.txt", ATTACHMENT, False),
-        (M + CW - pw, "AUSGABE", "Konsole", OUTPUT, True),
+        (M, "Input.txt", ATTACHMENT, False),
+        (M + CW - pw, "Output.txt", OUTPUT, True),
     )
-    for px, label, name, lines, hl in panels:
+    for px, name, lines, hl in panels:
         add_panel(s, px, py, pw, ph, CODE_BG)
-        y = panel_header(s, px, py, pw, label, CODE_DIM, name,
-                     label_size=DIAGRAM, name_size=DIAGRAM)
+        add_text(s, px + PAD, py + PAD, pw - 2 * PAD, Inches(0.4), name, size=DIAGRAM,
+                 color=CODE_ACCENT, font=MONO_FONT, bold=True)   # file name only
+        y = py + PAD + HEADER
         code_lines(s, px + PAD, y, pw - 2 * PAD, py + ph - PAD - y, lines,
                    size=DIAGRAM, highlight_last_field=hl, separators=(", ", ": "))
 
@@ -173,7 +173,7 @@ def slide_result(prs):
     cy = BOTTOM - dh - GAP - msg_h
     add_panel(s, M, cy, CW, msg_h, CARD)
     add_text(s, M + PAD, cy, CW - 2 * PAD, msg_h,
-             "Alles funktioniert, die Tests sind grün – fertig!",
+             "Alles funktioniert, die Tests sind bestanden – fertig!",
              size=BODY, color=INK, bold=True, anchor=MSO_ANCHOR.MIDDLE)
     dy = BOTTOM - dh
     panel = add_panel(s, M, dy, CW, dh, RED_BG)
@@ -394,6 +394,35 @@ TICKETS = [
 ]
 
 
+def backlog_card(s, tx, ty, tw, th, ticket):
+    """One backlog ticket: key and "Story" chip, title, example input at the bottom.
+    Returns its shapes."""
+    I = Inches
+    key, title, example = ticket
+    panel = add_panel(s, tx, ty, tw, th, CARD)
+    cx, cw = tx + PAD, tw - 2 * PAD
+    key_box = add_text(s, cx, ty + PAD, cw, I(0.3), key, size=DIAGRAM, color=MUTED,
+                       font=MONO_FONT, bold=True)
+    chip_w = I(0.95)
+    chip = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, cx + cw - chip_w,
+                              ty + PAD - I(0.03), chip_w, I(0.34))
+    chip.adjustments[0] = 0.5
+    chip.fill.solid()
+    chip.fill.fore_color.rgb = WHITE
+    chip.line.fill.background()
+    chip.shadow.inherit = False
+    ctf = chip.text_frame
+    no_margins(ctf)
+    ctf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    ctf.paragraphs[0].alignment = PP_ALIGN.CENTER
+    add_run(ctf.paragraphs[0], "Story", DIAGRAM, ACCENT, bold=True)
+    title_box = add_text(s, cx, ty + PAD + I(0.45), cw, I(1.0), title,
+                         size=BODY, color=INK, bold=True)
+    example_box = add_text(s, cx, ty + th - PAD - I(0.35), cw, I(0.35), example,
+                           size=DIAGRAM, color=MUTED, font=MONO_FONT)
+    return [panel, key_box, chip, title_box, example_box]
+
+
 def backlog(s, by, conclusion_rows):
     """Backlog cards from y = by down, and the conclusion below them, shown on click."""
     I = Inches
@@ -405,29 +434,8 @@ def backlog(s, by, conclusion_rows):
     ty = by + I(0.4)
     th = my - GAP - ty
     tw = (CW - 2 * GAP) // 3
-    for i, (key, title, example) in enumerate(TICKETS):
-        tx = M + i * (tw + GAP)
-        add_panel(s, tx, ty, tw, th, CARD)
-        cx, cw = tx + PAD, tw - 2 * PAD
-        add_text(s, cx, ty + PAD, cw, I(0.3), key, size=DIAGRAM, color=MUTED,
-                 font=MONO_FONT, bold=True)
-        chip_w = I(0.95)
-        chip = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, cx + cw - chip_w,
-                                  ty + PAD - I(0.03), chip_w, I(0.34))
-        chip.adjustments[0] = 0.5
-        chip.fill.solid()
-        chip.fill.fore_color.rgb = WHITE
-        chip.line.fill.background()
-        chip.shadow.inherit = False
-        ctf = chip.text_frame
-        no_margins(ctf)
-        ctf.vertical_anchor = MSO_ANCHOR.MIDDLE
-        ctf.paragraphs[0].alignment = PP_ALIGN.CENTER
-        add_run(ctf.paragraphs[0], "Story", DIAGRAM, ACCENT, bold=True)
-        add_text(s, cx, ty + PAD + I(0.45), cw, I(1.0), title,
-                 size=BODY, color=INK, bold=True)
-        add_text(s, cx, ty + th - PAD - I(0.35), cw, I(0.35), example,
-                 size=DIAGRAM, color=MUTED, font=MONO_FONT)
+    for i, ticket in enumerate(TICKETS):
+        backlog_card(s, M + i * (tw + GAP), ty, tw, th, ticket)
 
     # Bottom: the conclusion, shown on click
     panel = add_panel(s, M, my, CW, msg_h, CARD)
@@ -436,6 +444,47 @@ def backlog(s, by, conclusion_rows):
     conclusion = s.shapes.add_group_shape([panel, tb])
     conclusion.name = "Conclusion"
     appear_on_click(s, conclusion)
+
+
+def slide_backlog(prs):
+    """The program is to be developed further: the three new requirements
+    as light cards one below the other, and a large blue question at the end;
+    cards and question appear one per click."""
+    s = new_slide(prs, "Was als Nächstes zu tun ist")
+    I = Inches
+    question_h = I(1.0)
+    qy = BOTTOM - question_h
+    cards_top = TOP
+    ch = (qy - GAP - cards_top - 2 * GAP) // 3
+    ex_w, ex_h = I(3.8), I(0.6)   # example box
+    shown = []
+    for i, (_, title, example) in enumerate(TICKETS):
+        cy = cards_top + i * (ch + GAP)
+        # One line per card: the requirement on the left, its example input on the
+        # right in a white box, like a line of the input file
+        panel = add_panel(s, M, cy, CW, ch, CARD)
+        tb = add_text(s, M + PAD, cy, CW - 2 * PAD - ex_w - GAP, ch, title,
+                      size=BODY, color=INK, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+        ex = add_panel(s, M + CW - PAD - ex_w, cy + (ch - ex_h) // 2, ex_w, ex_h, WHITE)
+        ex.adjustments[0] = 0.2
+        ex.line.color.rgb = CARD_LINE
+        ex.line.width = CARD_BORDER
+        ex_tf = ex.text_frame
+        no_margins(ex_tf)
+        ex_tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        ex_tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+        add_run(ex_tf.paragraphs[0], example, DIAGRAM, INK, MONO_FONT)
+        card = s.shapes.add_group_shape([panel, tb, ex])
+        card.name = f"Requirement {i + 1}"
+        shown.append(card)
+    panel = add_panel(s, M, qy, CW, question_h, RED_BG)
+    text = add_text(s, M, qy, CW, question_h, "Wie leicht können wir unser Programm ändern?",
+                    size=TITLE, color=HL_TEXT, bold=True, anchor=MSO_ANCHOR.MIDDLE,
+                    align=PP_ALIGN.CENTER)
+    question = s.shapes.add_group_shape([panel, text])
+    question.name = "Question"
+    shown.append(question)
+    appear_on_click(s, *shown)
 
 
 def slide_reasons(prs):
@@ -925,8 +974,8 @@ def slide_summary(prs):
     appear_on_click(s, *takeaways)
 
 
-SLIDES = [slide_title, slide_goal, slide_task, slide_integration, slide_result, slide_classes,
-          slide_reasons, slide_cohesion, slide_coupling, slide_why, slide_modularization,
+SLIDES = [slide_title, slide_goal, slide_task, slide_integration, slide_result,
+          slide_backlog, slide_classes, slide_reasons, slide_cohesion, slide_coupling, slide_why, slide_modularization,
           slide_new_classes, slide_change_grams, slide_change_separator,
           slide_change_whitespace, slide_summary,
           slide_tests]  # backup
