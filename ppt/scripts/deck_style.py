@@ -5,6 +5,8 @@ Style: font sizes follow common lecture-hall guidance (titles >= 32 pt, body tex
 nothing the audience must read below 18 pt).
 """
 
+import re
+
 from lxml import etree
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
@@ -178,9 +180,10 @@ def code_lines(slide, x, y, w, h, lines, *, size=CODE, highlight_last_field=Fals
 
 
 def class_box(slide, x, y, w, h, name, description=(), *, wrap=True, red=False,
-              accent=False):
+              accent=False, mark=None):
     """Class box: the class name and, below it, smaller description lines.
-    red: highlighted as affected by a change; accent: highlighted as the new key part."""
+    red: highlighted as affected by a change; accent: highlighted as the new key part;
+    mark: a word shown in bold accent colour wherever it occurs in the description."""
     box = add_panel(slide, x, y, w, h, RED_BG if red else CARD)
     box.adjustments[0] = BOX_RADIUS / min(w, h)   # same corners on every class box
     if red or accent:
@@ -191,12 +194,17 @@ def class_box(slide, x, y, w, h, name, description=(), *, wrap=True, red=False,
     tf.vertical_anchor = MSO_ANCHOR.MIDDLE
     tf.margin_left = tf.margin_right = Inches(0.04)
     name_color = HL_TEXT if red else ACCENT if accent else INK
-    rows = [(name, 18, name_color, MONO_FONT, True)]
-    rows += [(line, 18, HL_DESC if red else MUTED, BODY_FONT, False) for line in description]
-    for i, (text, size, color, font, bold) in enumerate(rows):
+    desc_color = HL_DESC if red else MUTED
+    rows = [[(name, 18, name_color, MONO_FONT, True)]]
+    for line in description:
+        parts = re.split(rf"\b({re.escape(mark)})\b", line) if mark else [line]
+        rows.append([(part, 18, ACCENT if part == mark else desc_color, BODY_FONT,
+                      part == mark) for part in parts if part])
+    for i, runs in enumerate(rows):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
         p.alignment = PP_ALIGN.CENTER
-        add_run(p, text, size, color, font, bold)
+        for text, size, color, font, bold in runs:
+            add_run(p, text, size, color, font, bold)
     return box
 
 

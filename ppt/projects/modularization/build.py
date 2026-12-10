@@ -334,42 +334,45 @@ def slide_integration(prs):
 
 
 
-def class_diagram(s):
-    """Classes and calls of slide 5: main -> ShoppingList -> Product -> Quantity.
-    In the descriptions "und" marks a place where the class could be split."""
+def class_diagram(s, mark=None, compact=False):
+    """Classes and calls of slide 7: main -> ShoppingList -> Product -> Quantity.
+    In the descriptions "und" marks a place where the class could be split;
+    mark="und" highlights it. compact: flatter, leaves about 1 inch at the bottom."""
     I = Inches
 
-    main_h = I(0.85)
+    main_h = I(0.65) if compact else I(0.85)
     class_box(s, M, TOP, CW, main_h, "main()",
               ["erstellt die Rechnung aus der Einkaufsliste"])
     main_bottom = TOP + main_h
 
     # Bottom row
     # tall narrow boxes: room between the call arrows and for their labels
-    by, bh = I(3.4), I(2.95)
+    by, bh = (main_bottom + I(0.8), I(2.5)) if compact else (I(3.4), I(2.95))
     list_x, list_w = M, I(1.8)
     item_w, quantity_w = I(2.0), I(2.15)
     quantity_x = M + CW - quantity_w
     gap = (CW - list_w - item_w - quantity_w) // 2
     item_x = list_x + list_w + gap
     class_box(s, list_x, by, list_w, bh, "ShoppingList",
-              ["liest die Datei", "und summiert", "die Beträge", "und gibt", "die Rechnung aus"])
+              ["liest die Datei", "und summiert", "die Beträge", "und gibt", "die Rechnung aus"], mark=mark)
     class_box(s, item_x, by, item_w, bh, "Product",
               ["zerlegt eine Zeile", "und speichert", "die Daten",
-               "und berechnet", "den Betrag", "und gibt", "die Zeile aus"])
+               "und berechnet", "den Betrag", "und gibt", "die Zeile aus"], mark=mark)
     class_box(s, quantity_x, by, quantity_w, bh, "Quantity",
-              QUANTITY_DESC)
+              QUANTITY_DESC, mark=mark)
 
     # main -> ShoppingList; numbers follow the call order, * = called in a loop
     ax = list_x + list_w // 2
     arrow(s, ax, main_bottom, ax, by)
-    call_label(s, ax + I(0.15), main_bottom + I(0.25), I(3.0), "1", "load(filename)")
-    call_label(s, ax + I(0.15), main_bottom + I(0.7), I(3.0), "6", "print(filename)")
+    l1, l6 = (I(0.08), I(0.42)) if compact else (I(0.25), I(0.7))
+    call_label(s, ax + I(0.15), main_bottom + l1, I(3.0), "1", "load(filename)")
+    call_label(s, ax + I(0.15), main_bottom + l6, I(3.0), "6", "print(filename)")
 
     # Caller -> callee, three calls each; the one-line label sits above its arrow
     def calls(x1, x2, items):
         for i, (number, call, result) in enumerate(items):
-            y = by + I(0.8) + i * (bh - I(1.1)) // 2
+            y = (by + I(0.7) + i * (bh - I(0.95)) // 2 if compact
+                 else by + I(0.8) + i * (bh - I(1.1)) // 2)
             arrow(s, x1, y, x2, y)
             call_label(s, x1 + I(0.08), y - I(0.4), x2 - x1 - I(0.08), number, call, result,
                        h=I(0.3), inline=True)
@@ -382,7 +385,7 @@ def class_diagram(s):
                                         ("9", "value()", "double")])
 
     # ShoppingList -> Quantity::trim, routed below Product
-    ey = by + bh + I(0.3)
+    ey = by + bh + (I(0.22) if compact else I(0.3))
     sx = list_x + list_w // 2
     qx = quantity_x + quantity_w // 2
     line(s, sx, by + bh, sx, ey)
@@ -395,6 +398,25 @@ def slide_classes(prs):
     # The question for the audience is the title
     s = new_slide(prs, "Unter der Haube: Lässt sich das leicht ändern?")
     class_diagram(s)
+
+
+def slide_classes_und(prs):
+    """Slide 7 again: every "und" in the class descriptions is highlighted, a place
+    where the class could be split."""
+    s = new_slide(prs, "Signal zur Modularisierung: „und“")
+    class_diagram(s, mark="und", compact=True)
+
+    # Bottom: the rule of thumb
+    msg_h = Inches(0.95)
+    my = BOTTOM - msg_h
+    add_panel(s, M, my, CW, msg_h, CARD)
+    add_rich(s, M + PAD, my, CW - 2 * PAD, msg_h, [[
+        ("Faustregel", BODY, INK, BODY_FONT, True),
+        (" (vgl. R. C. Martin, Clean Code, Kap. 10)", BODY, MUTED, BODY_FONT, False),
+        (": In der Beschreibung einer Klasse soll kein ", BODY, INK, BODY_FONT, True),
+        ("„und“", BODY, ACCENT, BODY_FONT, True),
+        (" vorkommen.", BODY, INK, BODY_FONT, True),
+    ]], space_after=0).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
 
 
 
@@ -1021,7 +1043,7 @@ def slide_summary(prs):
 
 SLIDES = [slide_title, slide_goal, slide_task, slide_integration, slide_result,
           slide_backlog, slide_classes, slide_reasons, slide_cohesion, slide_coupling, slide_why, slide_modularization,
-          slide_refactor_task,
+          slide_classes_und, slide_refactor_task,
           slide_new_classes, slide_change_grams, slide_change_separator,
           slide_change_whitespace, slide_summary, slide_blank,
           slide_tests]  # backup
