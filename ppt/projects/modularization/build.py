@@ -60,14 +60,26 @@ QUESTIONS = [
 
 
 def slide_goal(prs):
-    """Goal of the talk and the three questions it answers; plain text."""
+    """Goal of the talk and the three questions it answers, in light cards like the
+    slides after it."""
     s = new_slide(prs, "Ziel heute")
     I = Inches
-    add_text(s, M, TOP + I(0.3), CW, I(0.6), GOAL, size=BODY, color=INK)
-    add_text(s, M, TOP + I(1.6), CW, I(0.6), "Drei Fragen:", size=BODY, color=INK)
-    add_rich(s, M, TOP + I(2.3), CW, I(2.4), [
-        [(f"{i}. {q}", BODY, INK, BODY_FONT, False)] for i, q in enumerate(QUESTIONS, 1)
-    ], space_after=12)
+    goal_h, label_h = I(1.0), I(0.4)
+    add_panel(s, M, TOP, CW, goal_h, CARD)
+    add_text(s, M + PAD, TOP, CW - 2 * PAD, goal_h, GOAL, size=BODY, color=INK, bold=True,
+             anchor=MSO_ANCHOR.MIDDLE)
+    ly = TOP + goal_h + GAP
+    add_text(s, M, ly, CW, label_h, "DREI FRAGEN", size=DIAGRAM, color=MUTED, bold=True,
+             anchor=MSO_ANCHOR.MIDDLE)
+    qy = ly + label_h + I(0.05)
+    qh = (BOTTOM - qy - 2 * GAP) // 3
+    for i, question in enumerate(QUESTIONS):
+        y = qy + i * (qh + GAP)
+        add_panel(s, M, y, CW, qh, CARD)
+        add_rich(s, M + PAD, y, CW - 2 * PAD, qh, [
+            [(f"{i + 1}   ", BODY, MUTED, BODY_FONT, True),
+             (question, BODY, INK, BODY_FONT, False)],
+        ], space_after=0).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
 
 
 PROMPT = [
@@ -390,7 +402,7 @@ def slide_classes(prs):
 # input). Each task changes Quantity for a different reason.
 NEXT_TASKS = [
     ("Feature", "Menge in Gramm, Preis pro kg", "Cheese, 12.90, 250g"),
-    ("Feature", "Semikolon als Trennzeichen", "Apples; 3.50; 1,5kg"),
+    ("Feature", "Semikolon als Trennzeichen", "Apples; 3.50; 1.5kg"),
     ("Bug", "Zeile nur mit Tab wird nicht ignoriert", "<Tab>"),
 ]
 
@@ -971,6 +983,13 @@ TAKEAWAYS = [
 ]
 
 
+def slide_blank(prs):
+    """Empty white slide."""
+    s = prs.slides.add_slide(prs.slide_layouts[6])  # blank
+    s.background.fill.solid()
+    s.background.fill.fore_color.rgb = WHITE
+
+
 def slide_summary(prs):
     """Last slide, like the last slide of ThirdParties: one card with three takeaways,
     each a heading with its explanation below; the takeaways appear one per click,
@@ -1004,7 +1023,7 @@ SLIDES = [slide_title, slide_goal, slide_task, slide_integration, slide_result,
           slide_backlog, slide_classes, slide_reasons, slide_cohesion, slide_coupling, slide_why, slide_modularization,
           slide_refactor_task,
           slide_new_classes, slide_change_grams, slide_change_separator,
-          slide_change_whitespace, slide_summary,
+          slide_change_whitespace, slide_summary, slide_blank,
           slide_tests]  # backup
 
 
