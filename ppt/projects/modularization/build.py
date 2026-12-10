@@ -335,8 +335,8 @@ def class_diagram(s):
     # Bottom row
     # tall narrow boxes: room between the call arrows and for their labels
     by, bh = I(3.4), I(2.95)
-    list_x, list_w = M, I(2.4)
-    item_w, quantity_w = I(2.4), I(2.3)
+    list_x, list_w = M, I(1.8)
+    item_w, quantity_w = I(2.0), I(2.15)
     quantity_x = M + CW - quantity_w
     gap = (CW - list_w - item_w - quantity_w) // 2
     item_x = list_x + list_w + gap
@@ -352,20 +352,21 @@ def class_diagram(s):
     ax = list_x + list_w // 2
     arrow(s, ax, main_bottom, ax, by)
     call_label(s, ax + I(0.15), main_bottom + I(0.25), I(3.0), "1", "load(filename)")
-    call_label(s, ax + I(0.15), main_bottom + I(0.7), I(3.0), "6", "print(ostream&)")
+    call_label(s, ax + I(0.15), main_bottom + I(0.7), I(3.0), "6", "print(filename)")
 
-    # Caller -> callee, three calls each; the label sits above its arrow
+    # Caller -> callee, three calls each; the one-line label sits above its arrow
     def calls(x1, x2, items):
         for i, (number, call, result) in enumerate(items):
             y = by + I(0.8) + i * (bh - I(1.1)) // 2
             arrow(s, x1, y, x2, y)
-            call_label(s, x1 + I(0.12), y - I(0.62), x2 - x1 - I(0.12), number, call, result)
+            call_label(s, x1 + I(0.08), y - I(0.4), x2 - x1 - I(0.08), number, call, result,
+                       h=I(0.3), inline=True)
 
-    calls(list_x + list_w, item_x, [("3*", "fromLine(string)", "Product"),
-                                    ("7*", "toLine()", "string"),
+    calls(list_x + list_w, item_x, [("3*", "create(string)", "Product"),
+                                    ("7*", "dump()", "string"),
                                     ("8*", "amount()", "double")])
     calls(item_x + item_w, quantity_x, [("4", "trim(string)", "string"),
-                                        ("5", "parse(string)", "Quantity"),
+                                        ("5", "create(string)", "Quantity"),
                                         ("9", "value()", "double")])
 
     # ShoppingList -> Quantity::trim, routed below Product

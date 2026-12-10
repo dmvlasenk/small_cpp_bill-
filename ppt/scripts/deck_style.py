@@ -210,12 +210,15 @@ def arrow(slide, x1, y1, x2, y2):
     return c
 
 
-def call_label(slide, x, y, w, number, call, result=None, h=Inches(0.6)):
-    """Call label: '<n>  call(args)' and, if there is a result, '-> result' below."""
+def call_label(slide, x, y, w, number, call, result=None, h=Inches(0.6), inline=False):
+    """Call label: '<n>  call(args)' and, if there is a result, '-> result' below it,
+    or behind it on the same line if inline."""
     size = 18
     rows = [[(f"{number}  ", size, ACCENT, BODY_FONT, True),
              (call, size, INK, BODY_FONT, False)]]
-    if result:
+    if result and inline:
+        rows[0].append((f" → {result}", size, MUTED, BODY_FONT, False))
+    elif result:
         rows.append([(f"   → {result}", size, MUTED, BODY_FONT, False)])
     box = add_rich(slide, x, y, w, h, rows, space_after=0)
     box.text_frame.word_wrap = False  # every line is explicit
