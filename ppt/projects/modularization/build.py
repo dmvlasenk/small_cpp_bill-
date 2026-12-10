@@ -381,7 +381,7 @@ def class_diagram(s):
 
 def slide_classes(prs):
     # The question for the audience is the title
-    s = new_slide(prs, "Klassen und Aufrufe: Gibt es hier ein Problem?")
+    s = new_slide(prs, "Unter der Haube: Lässt sich das leicht ändern?")
     class_diagram(s)
 
 
@@ -447,8 +447,16 @@ def backlog(s, by, conclusion_rows):
     appear_on_click(s, conclusion)
 
 
+# Slide 6: what is to be done next: (kind, title, example input)
+NEXT_TASKS = [
+    ("Feature", TICKETS[0][1], TICKETS[0][2]),
+    ("Feature", TICKETS[1][1], TICKETS[1][2]),
+    ("Bug", "Zeile nur mit Tab wird nicht ignoriert", "<Tab>"),
+]
+
+
 def slide_backlog(prs):
-    """The program is to be developed further: the three new requirements
+    """The program is to be developed further: two features and a bug
     as light cards one below the other, and a large blue question at the end;
     cards and question appear one per click."""
     s = new_slide(prs, "Was als Nächstes zu tun ist")
@@ -459,13 +467,16 @@ def slide_backlog(prs):
     ch = (qy - GAP - cards_top - 2 * GAP) // 3
     ex_w, ex_h = I(3.8), I(0.6)   # example box
     shown = []
-    for i, (_, title, example) in enumerate(TICKETS):
+    for i, (kind, title, example) in enumerate(NEXT_TASKS):
         cy = cards_top + i * (ch + GAP)
-        # One line per card: the requirement on the left, its example input on the
-        # right in a white box, like a line of the input file
+        # Kind and title on the left, the example input on the right in a white box,
+        # like a line of the input file
         panel = add_panel(s, M, cy, CW, ch, CARD)
-        tb = add_text(s, M + PAD, cy, CW - 2 * PAD - ex_w - GAP, ch, title,
-                      size=BODY, color=INK, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+        tb = add_rich(s, M + PAD, cy, CW - 2 * PAD - ex_w - GAP, ch, [
+            [(kind.upper(), DIAGRAM, MUTED, BODY_FONT, True)],
+            [(title, BODY, INK, BODY_FONT, True)],
+        ], space_after=2)
+        tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
         ex = add_panel(s, M + CW - PAD - ex_w, cy + (ch - ex_h) // 2, ex_w, ex_h, WHITE)
         ex.adjustments[0] = 0.2
         ex.line.color.rgb = CARD_LINE
@@ -504,13 +515,14 @@ def slide_reasons(prs):
         arrow(s, x1, y, x2, y)
         lx = min(x1, x2) + I(0.1)
         add_rich(s, lx, y - I(0.33), abs(x2 - x1) - I(0.2), I(0.3), [
-            [(text, DIAGRAM, INK, BODY_FONT, False), (f"  → {result}", DIAGRAM, MUTED, BODY_FONT, False)],
+            [(text, DIAGRAM, INK, BODY_FONT, False), (f" → {result}", DIAGRAM, MUTED, BODY_FONT, False)],
         ], space_after=0).text_frame.paragraphs[0].alignment = align
 
-    for i, (text, result) in enumerate([("parse(string)", "Quantity"),
-                                        ("value()", "double"),
-                                        ("unit()", "string")]):
-        call(qx - side_w, qx, dy + I(0.45) + i * I(0.5), text, result)
+    # the calls of slide 7: Product calls create and value, trim comes from
+    # ShoppingList and Product
+    for i, (text, result) in enumerate([("create(string)", "Quantity"),
+                                        ("value()", "double")]):
+        call(qx - side_w, qx, dy + I(0.7) + i * I(0.5), text, result)
     call(qx + quantity_w + side_w, qx + quantity_w, dy + I(0.95), "trim(string)", "string",
          PP_ALIGN.RIGHT)
 
@@ -530,7 +542,7 @@ COHESION_PROBLEMS = [
     ("Unnötige Abhängigkeiten",
      "ShoppingList braucht Quantity nur für trim"),
     ("Änderungen treffen Unbeteiligte",
-     "trim geändert – parse und value neu testen"),
+     "trim geändert – create und value neu testen"),
     ("Schwer zu finden",
      "Wer sucht trim in der Klasse Quantity?"),
     ("Die Klasse wächst weiter",
@@ -538,7 +550,7 @@ COHESION_PROBLEMS = [
 ]
 
 # Part of Quantity each ticket changes, in the order of TICKETS.
-TICKET_PART = ["value(), unit()", "parse()", "trim()"]
+TICKET_PART = ["value()", "create()", "trim()"]
 
 
 def slide_cohesion(prs):
@@ -622,11 +634,11 @@ def slide_coupling(prs):
             arrow(s, x1, y, x2, y)
             add_rich(s, x1 + I(0.12), y - I(0.36), x2 - x1 - I(0.12), I(0.32), [
                 [(call, DIAGRAM, INK, BODY_FONT, False),
-                 (f"  → {result}", DIAGRAM, MUTED, BODY_FONT, False)],
+                 (f" → {result}", DIAGRAM, MUTED, BODY_FONT, False)],
             ], space_after=0)
 
-    calls(x0, ix, [("fromLine(string)", "Product"), ("toLine()", "string"), ("amount()", "double")])
-    calls(ix + item_w, qx, [("trim(string)", "string"), ("parse(string)", "Quantity"),
+    calls(x0, ix, [("create(string)", "Product"), ("dump()", "string"), ("amount()", "double")])
+    calls(ix + item_w, qx, [("trim(string)", "string"), ("create(string)", "Quantity"),
                             ("value()", "double")])
 
     # Middle and bottom: the backlog of slide 6 and the conclusion "hohe Kopplung"
