@@ -789,7 +789,7 @@ def slide_modularization(prs):
 REFACTOR_PROMPT = ["Ändere den Code nach dem Prinzip der Modularisierung.",
                    "Es soll folgende Klassen geben:"]
 REFACTOR_CLASSES = [  # (class, responsibility)
-    ("ShoppingListParser", "liest die Einkaufsliste aus einem Stream"),
+    ("ShoppingListParser", "liest die Einkaufsliste"),
     ("ShoppingListReport", "gibt die Rechnung aus"),
     ("ShoppingList", "Daten der Einkaufsliste"),
     ("Product", "Daten einer Ware"),
@@ -862,7 +862,7 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
         report_x = M + CW - side_w
         list_x = parser_x + side_w + (CW - 2 * side_w - box_w) // 2
     box(parser_x, by, side_w, bh, "ShoppingListParser",
-        ["liest die Einkaufsliste", "aus einem Stream"])
+        ["liest die Einkaufsliste"])
     box(list_x, by, box_w, bh, "ShoppingList", ["Daten der Einkaufsliste"])
     box(report_x, by, side_w, bh, "ShoppingListReport", ["gibt die Rechnung aus"])
 
