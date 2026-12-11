@@ -382,7 +382,7 @@ def class_diagram(s, mark=None, compact=False):
 
     calls(list_x + list_w, item_x, [("3*", "create(string)", "Product"),
                                     ("7*", "dump()", "string"),
-                                    ("8*", "amount()", "double")])
+                                    ("8*", "totalPrice()", "double")])
     calls(item_x + item_w, quantity_x, [("4", "trim(string)", "string"),
                                         ("5", "create(string)", "Quantity"),
                                         ("9", "value()", "double")])
@@ -659,7 +659,7 @@ def slide_coupling(prs):
                  (f" → {result}", DIAGRAM, MUTED, BODY_FONT, False)],
             ], space_after=0)
 
-    calls(x0, ix, [("create(string)", "Product"), ("dump()", "string"), ("amount()", "double")])
+    calls(x0, ix, [("create(string)", "Product"), ("dump()", "string"), ("totalPrice()", "double")])
     calls(ix + item_w, qx, [("trim(string)", "string"), ("create(string)", "Quantity"),
                             ("value()", "double")])
 
@@ -864,7 +864,10 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
     cy = by + bh + (I(0.5) if compact else I(0.95))
     ch = I(0.9) if compact else I(0.95)
     box(M, cy, I(2.0) if compact else I(2.4), ch, "Utils", ["Hilfsfunktionen"])
-    product_x, product_y = (M + CW - I(3.97), cy) if compact else (list_x, cy - I(0.11))
+    if compact:  # Product under the report, which asks it for the name
+        product_x, product_y = M + CW - I(2.95), cy + I(0.1)
+    else:
+        product_x, product_y = list_x, cy - I(0.11)
     box(product_x, product_y, I(2.45), ch, "Product", ["Daten einer Ware"])
 
     # main -> parser and main -> report
@@ -874,13 +877,14 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
     arrow(s, rx, main_bottom, rx, by)
     if compact:
         label_y = main_bottom + (by - main_bottom - I(0.27)) // 2
-        one_line(ax + I(0.12), label_y, "1", "read(istream)", "ShoppingList")
+        one_line(ax + I(0.12), label_y, "1", "read()", "ShoppingList")
     else:
         label_y = main_bottom + I(0.15)
         one_line(ax + I(0.15), main_bottom + I(0.1), "1", "read(istream)", "ShoppingList")
     write = add_rich(s, rx - I(4.15), label_y, I(4.0), I(0.27), [
         [("5  ", DIAGRAM, ACCENT, BODY_FONT, True), ("write(", DIAGRAM, INK, BODY_FONT, False),
-         ("ShoppingList", DIAGRAM, MUTED, BODY_FONT, False), (", ostream)", DIAGRAM, INK, BODY_FONT, False)],
+         ("ShoppingList", DIAGRAM, MUTED, BODY_FONT, False),
+         (")" if compact else ", ostream)", DIAGRAM, INK, BODY_FONT, False)],
     ], space_after=0).text_frame
     write.word_wrap = False
     write.paragraphs[0].alignment = PP_ALIGN.RIGHT  # ends left of the arrow
@@ -895,13 +899,13 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
             call_label(s, left + I(0.12), y - label_h, abs(x_to - x_from) - I(0.12),
                        number, call, result, h=label_h)
 
-    if compact:  # one-line labels; 6 ends at the report, 7 starts under 6
+    if compact:  # one-line labels; 6 ends at the report, 8 starts under 6
         y4, y6, y7 = by + I(0.57), by + I(0.57), by + bh - I(0.37)
         arrow(s, parser_x + side_w, y4, list_x, y4)
         one_line(parser_x + side_w + I(0.1), y4 - I(0.34), "4*", "add(Product)")
         lx = report_x - I(3.5)  # "6  products()  → vector<Product>" is about 3.4 in wide
         for y, number, call, result in ((y6, "6", "products()", "vector<Product>"),
-                                        (y7, "7", "total()", "double")):
+                                        (y7, "8", "total()", "double")):
             arrow(s, report_x, y, list_x + box_w, y)
             one_line(lx, y - I(0.34), number, call, result, w=I(3.5))
     else:
@@ -917,14 +921,20 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
 
     if compact:
         # Parser -> Product: out of the side, down, then right along the bottom row
-        px = I(3.4)
+        px = I(3.02)
         py = product_y + ch // 2
         exit_y = by + I(1.28)
         line(s, parser_x + side_w, exit_y, px, exit_y)
         line(s, px, exit_y, px, py)
         arrow(s, px, py, product_x, py)
-        one_line(px + I(0.12), py - I(0.33), "3*", "create(string, double, double, string)",
+        one_line(px + I(0.12), py - I(0.33), "3*", 'create("Apples", 3.50, 1.5, "kg")',
                  "Product")
+        # Report -> Product, straight down
+        nx = report_x + side_w - I(0.1)
+        arrow(s, nx, by + bh, nx, product_y)
+        name_w = I(2.2)
+        one_line(nx - I(0.12) - name_w, by + bh + (product_y - by - bh - I(0.27)) // 2,
+                 "7", "name()", "string", w=name_w, align=PP_ALIGN.RIGHT)
     else:
         # Parser -> Product: out of the side, down the gap, into Product
         exit_y = by + bh - I(0.3)
