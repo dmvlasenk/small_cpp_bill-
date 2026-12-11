@@ -394,7 +394,8 @@ def class_diagram(s, mark=None, compact=False):
     line(s, sx, by + bh, sx, ey)
     line(s, sx, ey, qx, ey)
     arrow(s, qx, ey, qx, by + bh)
-    call_label(s, item_x, ey + I(0.04), item_w + gap, "2*", "trim(string)", h=I(0.3))
+    call_label(s, item_x, ey + I(0.04), item_w + gap, "2*", "trim(string)", "string",
+               h=I(0.3), inline=True)
 
 
 def slide_classes(prs):
@@ -430,6 +431,8 @@ NEXT_TASKS = [
     ("Feature", "Semikolon als Trennzeichen", "Apples; 3.50; 1.5kg"),
     ("Bug", "Zeile nur mit Tab wird nicht ignoriert", "<Tab>"),
 ]
+# The features only: the bug changes trim, not Product and Quantity (slides 10, 11)
+FEATURES = NEXT_TASKS[:2]
 
 
 def example_box(s, x, y, w, h, text):
@@ -459,7 +462,7 @@ def task_card(s, x, y, w, h, task):
     example_box(s, x + PAD, y + h - I(0.2) - ex_h, w - 2 * PAD, ex_h, example)
 
 
-def backlog(s, by, conclusion_rows):
+def backlog(s, by, conclusion_rows, tasks=NEXT_TASKS):
     """The tasks of slide 6 as cards from y = by down, and the conclusion below them,
     shown on click."""
     I = Inches
@@ -469,8 +472,8 @@ def backlog(s, by, conclusion_rows):
     my = BOTTOM - msg_h
     ty = by + I(0.4)
     th = my - GAP - ty
-    tw = (CW - 2 * GAP) // 3
-    for i, task in enumerate(NEXT_TASKS):
+    tw = (CW - (len(tasks) - 1) * GAP) // len(tasks)
+    for i, task in enumerate(tasks):
         task_card(s, M + i * (tw + GAP), ty, tw, th, task)
 
     # Bottom: the conclusion, shown on click
@@ -522,22 +525,23 @@ def slide_backlog(prs):
 
 def slide_reasons(prs):
     """Answer to slide 5: three backlog tickets, each changes Quantity."""
-    s = new_slide(prs, "Was ändert sich im Programm in Zukunft?")
+    s = new_slide(prs, "Was ändert sich an Quantity?")
     I = Inches
 
     # Top: Quantity and its public interface; trim comes from another side
     dy, dh = TOP, I(1.65)
     quantity_w, side_w = I(2.6), I(3.0)
     qx = (I(13.333) - quantity_w) // 2
-    class_box(s, qx, dy, quantity_w, dh, "Quantity",
-              QUANTITY_DESC)
+    diagram = [class_box(s, qx, dy, quantity_w, dh, "Quantity", QUANTITY_DESC)]
 
     def call(x1, x2, y, text, result, align=PP_ALIGN.LEFT):
-        arrow(s, x1, y, x2, y)
+        diagram.append(arrow(s, x1, y, x2, y))
         lx = min(x1, x2) + I(0.1)
-        add_rich(s, lx, y - I(0.33), abs(x2 - x1) - I(0.2), I(0.3), [
+        label = add_rich(s, lx, y - I(0.33), abs(x2 - x1) - I(0.2), I(0.3), [
             [(text, DIAGRAM, INK, BODY_FONT, False), (f" → {result}", DIAGRAM, MUTED, BODY_FONT, False)],
-        ], space_after=0).text_frame.paragraphs[0].alignment = align
+        ], space_after=0)
+        label.text_frame.paragraphs[0].alignment = align
+        diagram.append(label)
 
     # the calls of slide 7: Product calls create and value, trim comes from
     # ShoppingList and Product
@@ -546,6 +550,7 @@ def slide_reasons(prs):
         call(qx - side_w, qx, dy + I(0.7) + i * I(0.5), text, result)
     call(qx + quantity_w + side_w, qx + quantity_w, dy + I(0.95), "trim(string)", "string",
          PP_ALIGN.RIGHT)
+    s.shapes.add_group_shape(diagram)  # Quantity and its calls move as one
 
     # Middle and bottom: the backlog and the conclusion "niedrige Kohäsion"
     backlog(s, dy + dh + I(0.2), [[
@@ -633,7 +638,7 @@ def slide_cohesion(prs):
 
 def slide_coupling(prs):
     """The backlog of slide 6 next to the calls of slide 5: every ticket changes Product and Quantity."""
-    s = new_slide(prs, "Was ändert sich im Programm in Zukunft?")
+    s = new_slide(prs, "Was ändert sich an Product und Quantity?")
     I = Inches
 
     # Top: the Product -> Quantity part of slide 5, without call numbers
@@ -672,17 +677,17 @@ def slide_coupling(prs):
         ("hohe Kopplung", BODY, RED, BODY_FONT, True),
     ], [
         ("Bei Änderungen müssen wir beide ändern.", BODY, MUTED, BODY_FONT, False),
-    ]])
+    ]], tasks=FEATURES)
 
 
 # Why "we always change both" is a problem: (heading, explanation).
 PROBLEMS = [
     ("Parallele Arbeit blockiert",
-     "3 Tickets, 3 Entwickler, dieselben 2 Dateien"),
+     "2 Tickets, 2 Entwickler, dieselben 2 Dateien"),
     ("Fehler bleiben unbemerkt",
      "Zweite Klasse vergessen – es kompiliert"),
     ("Jede Änderung kostet doppelt",
-     "2 Klassen, 2 Testsuiten, 2 Reviews"),
+     "2 Klassen, 2 Reviews"),
     ("Man muss alles verstehen",
      "Wer etwas ändert, muss beide Klassen kennen"),
 ]
@@ -701,12 +706,13 @@ def slide_why(prs):
 
     # Left: every ticket leads into both classes
     tw, th, tgap = I(2.6), I(1.2), I(0.25)
-    ty0 = TOP + (content_bottom - TOP - 3 * th - 2 * tgap) // 2
+    n = len(FEATURES)
+    ty0 = TOP + (content_bottom - TOP - n * th - (n - 1) * tgap) // 2
     cx, cw, ch = M + tw + I(0.35), I(2.6), I(1.35)
     class_ys = [TOP + I(0.35), content_bottom - I(0.35) - ch]
     for (y, name) in zip(class_ys, ("Product", "Quantity")):
         class_box(s, cx, y, cw, ch, name, red=True)
-    for i, (kind, title, _) in enumerate(NEXT_TASKS):
+    for i, (kind, title, _) in enumerate(FEATURES):
         ty = ty0 + i * (th + tgap)
         add_panel(s, M, ty, tw, th, CARD)
         add_rich(s, M + I(0.2), ty, tw - I(0.35), th, [
@@ -714,7 +720,7 @@ def slide_why(prs):
             [(title, DIAGRAM, INK, BODY_FONT, True)],
         ], space_after=2).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
         for y in class_ys:
-            c = arrow(s, M + tw, ty + th // 2, cx, y + ch * (i + 1) // 4)
+            c = arrow(s, M + tw, ty + th // 2, cx, y + ch * (i + 1) // (n + 1))
             c.line.width = Pt(1.5)
 
     # Right: the consequences
