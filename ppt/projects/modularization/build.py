@@ -74,7 +74,7 @@ def slide_goal(prs):
     head_h, item_h = I(0.6), I(0.5)
     gap = (ch - head_h - len(QUESTIONS) * item_h) // (len(QUESTIONS) + 2)
     y = cy + gap
-    add_text(s, tx, y, tw, head_h, "Drei Fragen", size=BODY, color=INK, font=HEAD_FONT,
+    add_text(s, tx, y, tw, head_h, "Leitfragen", size=BODY, color=INK, font=HEAD_FONT,
              bold=True, anchor=MSO_ANCHOR.MIDDLE)
     y += head_h + gap
     for i, question in enumerate(QUESTIONS):
