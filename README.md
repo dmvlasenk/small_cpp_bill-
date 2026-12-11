@@ -120,6 +120,7 @@ Every deck lives in its own folder `ppt/projects/<deck>/`, so several decks can 
 ppt/scripts/deck_style.py              shared style: palette, fonts, sizes, layout grid, drawing helpers
 ppt/scripts/deck_cli.py                shared command line: --slide, --insert, --delete, --all, --preview, backups
 ppt/scripts/render_slides.ps1          slide previews for one deck
+ppt/scripts/publish.py                 copies the decks into another folder
 ppt/projects/<deck>/build.py           the slides of this deck
 ppt/projects/<deck>/<deck>.pptx        the generated deck
 ppt/projects/<deck>/backup/            copies made before every write (not in git)
@@ -176,3 +177,18 @@ through PowerPoint (requires Microsoft PowerPoint; works while the deck is open)
 ```powershell
 powershell -ExecutionPolicy Bypass -File ppt/scripts/render_slides.ps1 -Deck $project
 ```
+
+### Publishing the decks
+
+`ppt/scripts/publish.py <folder>` copies `ppt/projects/<deck>/<deck>.pptx` into `<folder>`
+(the folder must exist). Copies keep the deck's file name and overwrite older ones.
+Without `--deck` every deck is copied:
+
+```powershell
+$dest = "c:\Users\Dmitry\Google Drive\cv_bewerbung\current\2ß26_06_muenchen\probe_vorlesung"
+python ppt/scripts/publish.py $dest                         # all decks
+python ppt/scripts/publish.py $dest --deck $project         # one deck
+python ppt/scripts/publish.py $dest --deck modularization ThirdParties
+```
+
+A copy that is open in PowerPoint is locked: close it and run the script again.

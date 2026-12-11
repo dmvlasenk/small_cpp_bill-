@@ -60,26 +60,29 @@ QUESTIONS = [
 
 
 def slide_goal(prs):
-    """Goal of the talk and the three questions it answers, in light cards like the
-    slides after it."""
+    """Goal of the talk as a large statement, the three questions in one card below it,
+    styled like the takeaways on the last slide."""
     s = new_slide(prs, "Ziel heute")
     I = Inches
-    goal_h, label_h = I(1.0), I(0.4)
-    add_panel(s, M, TOP, CW, goal_h, CARD)
-    add_text(s, M + PAD, TOP, CW - 2 * PAD, goal_h, GOAL, size=BODY, color=INK, bold=True,
+    goal_h = I(0.9)
+    add_text(s, M, TOP, CW, goal_h, GOAL, size=28, color=INK, font=HEAD_FONT, bold=True,
              anchor=MSO_ANCHOR.MIDDLE)
-    ly = TOP + goal_h + GAP
-    add_text(s, M, ly, CW, label_h, "DREI FRAGEN", size=DIAGRAM, color=MUTED, bold=True,
-             anchor=MSO_ANCHOR.MIDDLE)
-    qy = ly + label_h + I(0.05)
-    qh = (BOTTOM - qy - 2 * GAP) // 3
+    cy = TOP + goal_h + GAP
+    ch = BOTTOM - cy
+    add_panel(s, M, cy, CW, ch, CARD)
+    tx, tw = M + 2 * PAD, CW - 4 * PAD
+    head_h, item_h = I(0.6), I(0.5)
+    gap = (ch - head_h - len(QUESTIONS) * item_h) // (len(QUESTIONS) + 2)
+    y = cy + gap
+    add_text(s, tx, y, tw, head_h, "Drei Fragen", size=BODY, color=INK, font=HEAD_FONT,
+             bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    y += head_h + gap
     for i, question in enumerate(QUESTIONS):
-        y = qy + i * (qh + GAP)
-        add_panel(s, M, y, CW, qh, CARD)
-        add_rich(s, M + PAD, y, CW - 2 * PAD, qh, [
+        add_rich(s, tx, y, tw, item_h, [
             [(f"{i + 1}   ", BODY, MUTED, BODY_FONT, True),
              (question, BODY, INK, BODY_FONT, False)],
         ], space_after=0).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+        y += item_h + gap
 
 
 PROMPT = [
@@ -994,7 +997,7 @@ def slide_change_whitespace(prs):
 
 # Last slide: (heading, explanation) per takeaway
 TAKEAWAYS = [
-    ("KI liefert funktionierenden Code",
+    ("Mit KI entsteht schnell viel funktionierender Code",
      "Ob er sich später leicht ändern lässt, darauf achtet die KI nicht von selbst."),
     ("Was ist Modularisierung?",
      "Hohe Kohäsion, lose Kopplung: Was sich gemeinsam ändert, liegt in einer Klasse; "
