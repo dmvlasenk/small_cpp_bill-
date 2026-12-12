@@ -52,7 +52,8 @@ def slide_title(prs):
              size=SMALL, color=MUTED)
 
 
-GOAL = "Use libraries so that the product can outlive them."
+GOAL = ("To become familiar with the approaches to handling the long-term risks "
+        "of using third-party libraries.")
 QUESTIONS = [
     "Why are third-party libraries a risk?",
     "What can we do about the risk?",
@@ -65,7 +66,7 @@ def slide_goal(prs):
     styled like the takeaways on the last slide (same layout as in modularization)."""
     s = new_slide(prs, "Today's goal")
     I = Inches
-    goal_h = I(0.9)
+    goal_h = I(1.15)  # two lines
     add_text(s, M, TOP, CW, goal_h, GOAL, size=28, color=INK, font=HEAD_FONT, bold=True,
              anchor=MSO_ANCHOR.MIDDLE)
     cy = TOP + goal_h + GAP

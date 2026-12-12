@@ -1587,3 +1587,11 @@ FOLGERUNGEN ок
 ## 2026-12-12
 
 коммить
+
+## 2026-12-12
+
+на этом слайде поправь цедь: To become familiar with the approaches to handling the long-term risks of using third-party libraries.
+
+## 2026-12-12
+
+коммить
