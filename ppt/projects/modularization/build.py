@@ -53,9 +53,9 @@ def slide_title(prs):
 
 GOAL = "Ein Programm so bauen, dass es sich weiterentwickeln lässt."
 QUESTIONS = [
-    "Was ist Modularisierung?",
-    "Warum ist sie bei KI-generiertem Code besonders wichtig?",
-    "Wie wenden wir sie an?",
+    "Welche Strukturprobleme zeigt KI-generierter Code?",
+    "Woran erkennt man gute Modularisierung?",
+    "Wie wendet man Modularisierung an?",
 ]
 
 
@@ -462,27 +462,34 @@ def task_card(s, x, y, w, h, task):
     example_box(s, x + PAD, y + h - I(0.2) - ex_h, w - 2 * PAD, ex_h, example)
 
 
-def backlog(s, by, conclusion_rows, tasks=NEXT_TASKS):
-    """The tasks of slide 6 as cards from y = by down, and the conclusion below them,
-    shown on click."""
+def backlog(s, by, conclusion_rows, tasks=NEXT_TASKS, msg_h=Inches(1.05), boxes=None,
+            box_gap=GAP):
+    """The tasks of slide 6 as cards from y = by down, and the conclusion below them
+    (msg_h high), shown on click. boxes, if given, replaces the conclusion with several
+    boxes one below the other, a list of (rows, height), each shown on its own click."""
     I = Inches
+    if boxes is None:
+        boxes = [(conclusion_rows, msg_h)]
 
     # Middle: one card per task
-    msg_h = I(1.05)
-    my = BOTTOM - msg_h
+    my = BOTTOM - sum(h for _, h in boxes) - (len(boxes) - 1) * box_gap
     ty = by + I(0.4)
-    th = my - GAP - ty
+    th = my - box_gap - ty
     tw = (CW - (len(tasks) - 1) * GAP) // len(tasks)
     for i, task in enumerate(tasks):
         task_card(s, M + i * (tw + GAP), ty, tw, th, task)
 
-    # Bottom: the conclusion, shown on click
-    panel = add_panel(s, M, my, CW, msg_h, CARD)
-    tb = add_rich(s, M + PAD, my, CW - 2 * PAD, msg_h, conclusion_rows, space_after=2)
-    tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-    conclusion = s.shapes.add_group_shape([panel, tb])
-    conclusion.name = "Conclusion"
-    appear_on_click(s, conclusion)
+    # Bottom: the conclusion boxes, shown one per click
+    shown = []
+    for i, (rows, h) in enumerate(boxes):
+        panel = add_panel(s, M, my, CW, h, CARD)
+        tb = add_rich(s, M + PAD, my, CW - 2 * PAD, h, rows, space_after=2)
+        tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+        conclusion = s.shapes.add_group_shape([panel, tb])
+        conclusion.name = "Conclusion" if len(boxes) == 1 else f"Conclusion {i + 1}"
+        shown.append(conclusion)
+        my += h + box_gap
+    appear_on_click(s, *shown)
 
 
 
@@ -529,7 +536,7 @@ def slide_reasons(prs):
     I = Inches
 
     # Top: Quantity and its public interface; trim comes from another side
-    dy, dh = TOP, I(1.65)
+    dy, dh = TOP, I(1.5)
     quantity_w, side_w = I(2.6), I(3.0)
     qx = (I(13.333) - quantity_w) // 2
     diagram = [class_box(s, qx, dy, quantity_w, dh, "Quantity", QUANTITY_DESC)]
@@ -553,14 +560,16 @@ def slide_reasons(prs):
     s.shapes.add_group_shape(diagram)  # Quantity and its calls move as one
 
     # Middle and bottom: the backlog and the conclusion "niedrige Kohäsion"
-    backlog(s, dy + dh + I(0.2), [[
-        ("Quantity", BODY, INK, MONO_FONT, True),
-        (" hat eine ", BODY, INK, BODY_FONT, True),
-        ("niedrige Kohäsion", BODY, RED, BODY_FONT, True),
-    ], [
-        ("Quantity", BODY, MUTED, MONO_FONT, False),
-        (" ändert sich aus ganz verschiedenen Gründen.", BODY, MUTED, BODY_FONT, False),
-    ]])
+    backlog(s, dy + dh - I(0.25), None, box_gap=I(0.15), boxes=[
+        ([[("Quantity", BODY, INK, MONO_FONT, True),
+           (" ändert sich aus ganz verschiedenen Gründen.", BODY, INK, BODY_FONT, True)]],
+         I(0.6)),
+        ([[("Kohäsion: wie eng die Teile einer Klasse zusammengehören.", BODY, INK, BODY_FONT, True)],
+          [("Quantity", BODY, INK, MONO_FONT, True),
+           (" hat eine ", BODY, INK, BODY_FONT, True),
+           ("niedrige Kohäsion", BODY, RED, BODY_FONT, True)]],
+         I(1.0)),
+    ])
 
 
 # Why low cohesion of Quantity is a problem: (heading, explanation).
@@ -588,7 +597,7 @@ def slide_cohesion(prs):
     my = BOTTOM - msg_h
     content_bottom = my - GAP
 
-    # Left: every ticket leads into its own part of Quantity
+    # Left: every ticket next to its own part of Quantity
     tw, th, tgap = I(2.6), I(1.2), I(0.25)
     ty0 = TOP + I(0.25) + (content_bottom - TOP - I(0.25) - 3 * th - 2 * tgap) // 2
     cx, cw = M + tw + I(0.35), I(2.7)
@@ -607,8 +616,6 @@ def slide_cohesion(prs):
         py = ty + (th - part_h) // 2
         box = class_box(s, cx + I(0.15), py, cw - I(0.3), part_h, part, wrap=False, red=True)
         box.text_frame.paragraphs[0].runs[0].font.size = Pt(DIAGRAM)
-        c = arrow(s, M + tw, ty + th // 2, cx + I(0.15), ty + th // 2)
-        c.line.width = Pt(1.5)
 
     # Right: the consequences
     rx = cx + cw + I(0.3)
@@ -669,15 +676,21 @@ def slide_coupling(prs):
                             ("value()", "double")])
 
     # Middle and bottom: the backlog of slide 6 and the conclusion "hohe Kopplung"
-    backlog(s, TOP + I(1.85), [[
-        ("Product", BODY, INK, MONO_FONT, True),
-        (" und ", BODY, INK, BODY_FONT, True),
-        ("Quantity", BODY, INK, MONO_FONT, True),
-        (" haben eine ", BODY, INK, BODY_FONT, True),
-        ("hohe Kopplung", BODY, RED, BODY_FONT, True),
-    ], [
-        ("Bei Änderungen müssen wir beide ändern.", BODY, MUTED, BODY_FONT, False),
-    ]], tasks=FEATURES)
+    backlog(s, TOP + I(1.5), None, tasks=FEATURES, box_gap=I(0.15), boxes=[
+        ([[("Bei Änderungen müssen wir ", BODY, INK, BODY_FONT, True),
+           ("Product", BODY, INK, MONO_FONT, True),
+           (" und ", BODY, INK, BODY_FONT, True),
+           ("Quantity", BODY, INK, MONO_FONT, True),
+           (" ändern.", BODY, INK, BODY_FONT, True)]],
+         I(0.6)),
+        ([[("Kopplung: wie stark Klassen voneinander abhängen.", BODY, INK, BODY_FONT, True)],
+          [("Product", BODY, INK, MONO_FONT, True),
+           (" und ", BODY, INK, BODY_FONT, True),
+           ("Quantity", BODY, INK, MONO_FONT, True),
+           (" haben eine ", BODY, INK, BODY_FONT, True),
+           ("hohe Kopplung", BODY, RED, BODY_FONT, True)]],
+         I(1.0)),
+    ])
 
 
 # Why "we always change both" is a problem: (heading, explanation).
@@ -751,38 +764,84 @@ def slide_why(prs):
 
 
 def slide_modularization(prs):
-    s = new_slide(prs, "Prinzip: Modularisierung")
+    """Definition with a small diagram, Parnas' principle with the two rules that follow
+    from it inside the same card, and the goal in a dark bar."""
+    s = new_slide(prs, "Modularisierung")
     I = Inches
 
-    # Parnas quote: light card
-    qh = I(1.75)
-    add_panel(s, M, TOP, CW, qh, CARD)
-    box = add_rich(s, M + PAD, TOP, CW - 2 * PAD, qh, [
-        [("„Jedes Modul verbirgt eine Entwurfsentscheidung, die sich ändern kann.“",
-          BODY, INK, HEAD_FONT, True)],
-        [("D. L. Parnas: On the Criteria To Be Used in Decomposing Systems into Modules, "
-          "1972 (sinngemäß)", DIAGRAM, MUTED, BODY_FONT, False)],
-    ], space_after=10)
-    box.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    # Definition: text on the left, Programm -> Modul Modul Modul on the right
+    dh = I(1.4)
+    add_panel(s, M, TOP, CW, dh, CARD)
+    bw_prog, bw_mod, bh, mgap, agap = I(1.5), I(1.0), I(0.65), I(0.15), I(0.7)
+    diag_w = bw_prog + agap + 3 * bw_mod + 2 * mgap
+    dx = M + CW - PAD - diag_w
+    by = TOP + (dh - bh) // 2
 
-    # Two rules, each with its technical term
+    def small_box(x, w, text):
+        b = add_panel(s, x, by, w, bh, WHITE)
+        b.adjustments[0] = 0.15
+        b.line.color.rgb = ACCENT
+        b.line.width = Pt(1.5)
+        add_text(s, x, by, w, bh, text, size=DIAGRAM, color=INK, align=PP_ALIGN.CENTER,
+                 anchor=MSO_ANCHOR.MIDDLE)
+
+    small_box(dx, bw_prog, "Programm")
+    c = arrow(s, dx + bw_prog + I(0.12), by + bh // 2, dx + bw_prog + agap - I(0.12),
+              by + bh // 2)
+    c.line.color.rgb = ACCENT
+    for k in range(3):
+        small_box(dx + bw_prog + agap + k * (bw_mod + mgap), bw_mod, "Modul")
+    add_rich(s, M + PAD, TOP, dx - M - PAD - GAP, dh, [
+        [("Modularisierung = Zerlegung eines Programms in Module",
+          BODY, INK, HEAD_FONT, True)],
+        [("Entscheidend ist, wo man schneidet.", BODY, MUTED, BODY_FONT, False)],
+    ], space_after=4).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+
+    # Goal: dark bar at the bottom
+    gh = I(0.55)
+    gy = BOTTOM - gh
+    add_panel(s, M, gy, CW, gh, ACCENT)
+    goal = add_rich(s, M + PAD, gy, CW - 2 * PAD, gh, [[
+        ("Ziel:  ", BODY, HL_DESC, BODY_FONT, False),
+        ("Eine Änderung betrifft genau ein Modul.", BODY, WHITE, BODY_FONT, True),
+    ]], space_after=0)
+    goal.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    goal.text_frame.paragraphs[0].alignment = PP_ALIGN.CENTER
+
+    # Principle (Parnas) in one card with the two rules that follow from it:
+    # the rules sit inside the card as white boxes under the label "FOLGERUNGEN"
+    py = TOP + dh + GAP
+    ph = gy - I(0.2) - py
+    add_panel(s, M, py, CW, ph, CARD)
+    head_h = I(1.2)
+    quote = add_rich(s, M + PAD, py + I(0.05), CW - 2 * PAD, head_h, [
+        [("PRINZIP", DIAGRAM, ACCENT, BODY_FONT, True)],
+        [("Jedes Modul verbirgt eine Entwurfsentscheidung, die sich ändern kann.",
+          BODY, INK, HEAD_FONT, True)],
+        [("D. L. Parnas, 1972", DIAGRAM, MUTED, BODY_FONT, False)],
+    ], space_after=4).text_frame
+    quote.vertical_anchor = MSO_ANCHOR.MIDDLE
+    quote.paragraphs[2].alignment = PP_ALIGN.RIGHT  # source flush right under the quote
+    label_y = py + head_h + I(0.05)
+    add_text(s, M + PAD, label_y, CW - 2 * PAD, I(0.35), "FOLGERUNGEN", size=DIAGRAM,
+             color=ACCENT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
     rules = [
-        ("Zusammengehörendes zusammenhalten", "hohe Kohäsion",
-         "Was sich gemeinsam ändert, liegt in einem Modul."),
-        ("Getrenntes nur über schmale Schnittstellen verbinden", "lose Kopplung",
-         "Module wissen voneinander nur das Nötigste."),
+        ("hohe Kohäsion", "Was sich aus demselben Grund ändert, liegt in einem Modul."),
+        ("lose Kopplung", "Module kennen nur die Schnittstellen der anderen."),
     ]
-    ry = TOP + qh + GAP
-    rw = (CW - GAP) // 2
-    for i, (rule, term, hint) in enumerate(rules):
-        rx = M + i * (rw + GAP)
-        add_panel(s, rx, ry, rw, BOTTOM - ry, CARD)
-        add_text(s, rx + PAD, ry + PAD, rw - 2 * PAD, I(2.0), rule,
-                 size=BODY, color=INK, font=HEAD_FONT, bold=True)
-        add_rich(s, rx + PAD, BOTTOM - PAD - I(1.15), rw - 2 * PAD, I(1.15), [
-            [("→ " + term, BODY, ACCENT, BODY_FONT, True)],
-            [(hint, BODY, MUTED, BODY_FONT, False)],
-        ], space_after=6)
+    ry = label_y + I(0.4)
+    rh = py + ph - PAD - ry
+    rw = (CW - 2 * PAD - GAP) // 2
+    for i, (term, text) in enumerate(rules):
+        rx = M + PAD + i * (rw + GAP)
+        box = add_panel(s, rx, ry, rw, rh, WHITE)
+        box.adjustments[0] = 0.08
+        box.line.color.rgb = CARD_LINE
+        box.line.width = CARD_BORDER
+        add_rich(s, rx + PAD, ry, rw - 2 * PAD, rh, [
+            [(term, BODY, ACCENT, BODY_FONT, True)],
+            [(text, BODY, INK, BODY_FONT, False)],
+        ], space_after=4).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
 
 
 # Slide 13: the refactoring task for Claude
@@ -1015,9 +1074,9 @@ def slide_change_whitespace(prs):
 TAKEAWAYS = [
     ("Mit KI entsteht schnell viel funktionierender Code",
      "Ob er sich später leicht ändern lässt, darauf achtet die KI nicht von selbst."),
-    ("Was ist Modularisierung?",
-     "Hohe Kohäsion, lose Kopplung: Was sich gemeinsam ändert, liegt in einer Klasse; "
-     "Klassen wissen voneinander nur das Nötigste."),
+    ("Kriterien der Modularisierung",
+     ["– was sich gemeinsam ändert, in einem Modul liegt (hohe Kohäsion),",
+      "– Module nur über schmale Schnittstellen voneinander wissen (lose Kopplung)."]),
     ("Wozu brauchen wir Modularisierung?",
      "Eine Änderung betrifft nur eine Klasse – so bleibt die Weiterentwicklung "
      "günstig und schnell."),
@@ -1043,15 +1102,19 @@ def slide_summary(prs):
     # Block height from its text (about 90 characters per body line); equal gaps
     # above, between and below the blocks
     head_h, line_h = I(0.45), I(0.42)  # body right below its heading
-    heights = [head_h + math.ceil(len(text) / 90) * line_h for _, text in TAKEAWAYS]
+    # a body is a text or a list of lines
+    lines = [[text] if isinstance(text, str) else text for _, text in TAKEAWAYS]
+    heights = [head_h + sum(math.ceil(len(line) / 90) for line in body) * line_h
+               for body in lines]
     gap = (ch - sum(heights)) // (len(TAKEAWAYS) + 1)
     takeaways = []
     by = TOP + gap
-    for i, ((head, text), bh) in enumerate(zip(TAKEAWAYS, heights)):
+    for i, ((head, _), text, bh) in enumerate(zip(TAKEAWAYS, lines, heights)):
         title = add_text(s, tx, by, tw, head_h, head, size=BODY, color=INK,
                          font=HEAD_FONT, bold=True)
-        body = add_text(s, tx, by + head_h, tw, bh - head_h, text, size=BODY,
-                        color=MUTED)
+        body = add_rich(s, tx, by + head_h, tw, bh - head_h,
+                        [[(line, BODY, MUTED, BODY_FONT, False)] for line in text],
+                        space_after=0)
         by += bh + gap
         group = [panel, title, body] if i == 0 else [title, body]
         takeaway = s.shapes.add_group_shape(group)

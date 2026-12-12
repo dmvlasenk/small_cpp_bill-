@@ -1506,3 +1506,84 @@ amount для продукта totalPrice()
 ## 2026-12-11
 
 коммить
+
+## 2026-12-12
+
+слайд 9 в модуляризации. убери стралки от фич к классу
+
+## 2026-12-12
+
+defomoere  kohäsion an der slide 8
+
+## 2026-12-12
+
+в выводе поменяй строчки местами. третья, потом первая и вторая.
+
+## 2026-12-12
+
+не, давай сначала quantity ändert sich... как отедьлый пункт вывода в отдельной рамке. потом по маус-клику покажи определение когезии и напиши что у квантити она низкая
+
+## 2026-12-12
+
+поменяй слайд 10. по аналогии. сначала что мы должны оба менять потом что такое копплунг и какой у них
+
+## 2026-12-12
+
+я поменял в презенташке шрифт в паре мест
+
+## 2026-12-12
+
+не нравится. определения делай таким же шрифтом как и весь вывод!
+
+## 2026-12-12
+
+в слайде 19 переделай. Что изменяется вместе, лежит в одном модуле (высокая когезия). Модули hängen möglichst wenig voneinander ab (lose Kopplung(
+
+## 2026-12-12
+
+давай не лигт, а золл лиген
+
+## 2026-12-12
+
+так же и вторая часть тоже с золль
+
+## 2026-12-12
+
+фолия 19 второй пункт:
+Kriterien der Modularisierung
+– was sich gemeinsam ändert, in einem Modul liegt (hohe Kohäsion),
+– Module nur über schmale Schnittstellen voneinander wissen (lose Kopplung).
+
+## 2026-12-12
+
+слайд 2
+Welche Strukturprobleme zeigt KI-generierter Code?
+Woran erkennt man gute Modularisierung?
+Wie wendet man Modularisierung an?
+
+## 2026-12-12
+
+[image: mockup of slide "Modularisierung": card "Modularisierung = Zerlegung eines Programms in Module / Entscheidend ist, wo man schneidet." with small diagram Programm -> Modul Modul Modul; card PRINZIP "Jedes Modul verbirgt eine Entwurfsentscheidung, die sich ändern kann." D. L. Parnas, 1972; arrow "daraus folgt"; two cards "-> hohe Kohäsion: Was sich aus demselben Grund ändert, liegt in einem Modul." and "-> lose Kopplung: Module kennen nur die Schnittstellen der anderen."; dark bar "Ziel: Eine Änderung betrifft genau ein Modul."] переделай слайд 12
+
+
+только стрелка дарауф фольгт мне не нравится. сделай лучше
+
+## 2026-12-12
+
+убери стрелки вовсе. сделай как-то иначе
+
+## 2026-12-12
+
+а нельзя подпись с парнасом сдвинуть вправо совсем? или это не согласется с тем как немцы цитируют?
+
+## 2026-12-12
+
+можно вместо daras folgt просто folgen написать, это грамотно?
+
+## 2026-12-12
+
+FOLGERUNGEN ок
+
+## 2026-12-12
+
+коммить
