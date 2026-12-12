@@ -827,7 +827,7 @@ def slide_modularization(prs):
              color=ACCENT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
     rules = [
         ("hohe Kohäsion", "Was sich aus demselben Grund ändert, liegt in einem Modul."),
-        ("lose Kopplung", "Module kennen nur die Schnittstellen der anderen."),
+        ("lose Kopplung", "Module sind nur über schmale Schnittstellen verbunden."),
     ]
     ry = label_y + I(0.4)
     rh = py + ph - PAD - ry
@@ -1075,8 +1075,8 @@ TAKEAWAYS = [
     ("Mit KI entsteht schnell viel funktionierender Code",
      "Ob er sich später leicht ändern lässt, darauf achtet die KI nicht von selbst."),
     ("Kriterien der Modularisierung",
-     ["– was sich gemeinsam ändert, in einem Modul liegt (hohe Kohäsion),",
-      "– Module nur über schmale Schnittstellen voneinander wissen (lose Kopplung)."]),
+     ["– Was sich gemeinsam ändert, liegt in einem Modul (hohe Kohäsion).",
+      "– Module sind nur über schmale Schnittstellen verbunden (lose Kopplung)."]),
     ("Wozu brauchen wir Modularisierung?",
      "Eine Änderung betrifft nur eine Klasse – so bleibt die Weiterentwicklung "
      "günstig und schnell."),
