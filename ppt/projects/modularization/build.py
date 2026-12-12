@@ -88,7 +88,7 @@ def slide_goal(prs):
 PROMPT = [
     "Schreibe ein objektorientiertes C++-Programm.",
     "Die Eingabe ist eine Textdatei mit einer Einkaufsliste im Format der angehängten "
-    "Datei: Artikel, Preis pro Einheit, Menge. Verwende die angehängte Datei zum Testen.",
+    "Datei: Artikel, Preis pro Einheit, Menge.",
     "Aufgabe: Hänge an jeden Eintrag den Betrag der Position an und gib am Ende "
     "die Gesamtsumme aus.",
     "Die Implementierung muss alle Tests bestehen.",
