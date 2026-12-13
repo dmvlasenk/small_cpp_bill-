@@ -496,12 +496,13 @@ def wide_card(s, x, y, w, h, task, ex_w=Inches(5.0), ex_h=Inches(0.6)):
 
 
 def backlog(s, by, conclusion_rows, tasks=NEXT_TASKS, msg_h=Inches(1.05), boxes=None,
-            box_gap=GAP, extras=None, wide=False):
+            box_gap=GAP, extras=None, wide=False, before=()):
     """The tasks of slide 6 as cards from y = by down, and the conclusion below them
     (msg_h high), shown on click. boxes, if given, replaces the conclusion with several
     boxes one below the other, a list of (rows, height), each shown on its own click.
     extras, if given, holds per box a list of further shapes shown on the same click.
-    wide: the cards as on slide 6, one below the other, example on the right."""
+    wide: the cards as on slide 6, one below the other, example on the right.
+    before: shapes shown one per click before the boxes."""
     I = Inches
     if boxes is None:
         boxes = [(conclusion_rows, msg_h)]
@@ -531,7 +532,7 @@ def backlog(s, by, conclusion_rows, tasks=NEXT_TASKS, msg_h=Inches(1.05), boxes=
         conclusion.name = "Conclusion" if len(boxes) == 1 else f"Conclusion {i + 1}"
         shown.append(conclusion)
         my += h + box_gap
-    appear_on_click(s, *shown)
+    appear_on_click(s, *before, *shown)
 
 
 
@@ -575,7 +576,9 @@ def slide_reasons(prs):
     qx = (I(13.333) - quantity_w) // 2
     diagram = [class_box(s, qx, dy, quantity_w, dh, "Quantity", QUANTITY_DESC)]
 
-    def call(x1, x2, y, text, result, align=PP_ALIGN.LEFT):
+    highlights = []   # create on the first click, trim on the second, as on slide 10
+
+    def call(x1, x2, y, text, result, align=PP_ALIGN.LEFT, marked=False):
         diagram.append(arrow(s, x1, y, x2, y))
         lx = min(x1, x2) + I(0.1)
         label = add_rich(s, lx, y - I(0.33), abs(x2 - x1) - I(0.2), I(0.3), [
@@ -583,19 +586,33 @@ def slide_reasons(prs):
         ], space_after=0)
         label.text_frame.paragraphs[0].alignment = align
         diagram.append(label)
+        if marked:
+            hl = add_panel(s, min(x1, x2) + I(0.04), y - I(0.37), abs(x2 - x1) - I(0.12),
+                           I(0.36), RED_BG)
+            hl.adjustments[0] = 0.2
+            tf = hl.text_frame
+            no_margins(tf)
+            tf.margin_left = tf.margin_right = I(0.06)
+            tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+            tf.paragraphs[0].alignment = align
+            add_run(tf.paragraphs[0], text, DIAGRAM, HL_TEXT)
+            add_run(tf.paragraphs[0], f" → {result}", DIAGRAM, HL_DESC)
+            highlights.append(hl)
 
     # the calls of slide 7: Product calls create and value, trim comes from
     # ShoppingList and Product
     for i, (text, result) in enumerate([("create(string)", "Quantity"),
                                         ("value()", "double")]):
-        call(qx - side_w, qx, dy + I(0.7) + i * I(0.5), text, result)
+        call(qx - side_w, qx, dy + I(0.7) + i * I(0.5), text, result,
+             marked=text.startswith("create"))
     call(qx + quantity_w + side_w, qx + quantity_w, dy + I(0.95), "trim(string)", "string",
-         PP_ALIGN.RIGHT)
+         PP_ALIGN.RIGHT, marked=True)
     s.shapes.add_group_shape(diagram)  # Quantity and its calls move as one
 
     # Middle and bottom: the backlog without the grams ticket and the
     # conclusion "niedrige Kohäsion"
-    backlog(s, dy + dh - I(0.25), None, tasks=NEXT_TASKS[1:], box_gap=I(0.15), boxes=[
+    backlog(s, dy + dh - I(0.25), None, tasks=NEXT_TASKS[1:], box_gap=I(0.15),
+            before=highlights, boxes=[
         ([[("Quantity", BODY, INK, MONO_FONT, True),
            (" ändert sich aus ganz verschiedenen Gründen.", BODY, INK, BODY_FONT, True)]],
          I(0.6)),
