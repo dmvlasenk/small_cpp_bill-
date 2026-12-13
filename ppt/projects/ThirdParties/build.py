@@ -25,6 +25,10 @@ from pptx.oxml.ns import qn  # noqa: E402
 
 # Palette, cards and highlight colours come from deck_style (shared with the other decks).
 
+# Font sizes as in the modularization deck: BODY (24) for slide text and headings,
+# DIAGRAM for text in diagrams, labels and secondary notes.
+DIAGRAM = 18
+
 TALK = "Managing Third-Party Dependencies in Long-Lived Software"
 OBJECTIVE = ("You can classify a dependency risk and decide whether "
              "isolating the library helps.")
@@ -112,7 +116,7 @@ def chip(s, x, y, w, h, text):
     no_margins(tf)
     p = tf.paragraphs[0]
     p.alignment = PP_ALIGN.CENTER
-    add_run(p, text, LABEL, INK)
+    add_run(p, text, DIAGRAM, INK)
     return box
 
 
@@ -123,10 +127,10 @@ def layer_box(s, x, y, w, h, name, libs):
     I = Inches
     add_panel(s, x, y, w, h, CARD)
     if not libs:
-        add_text(s, x, y, w, h, name, size=SMALL, color=INK, bold=True,
+        add_text(s, x, y, w, h, name, size=DIAGRAM, color=INK, bold=True,
                  align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
         return
-    add_text(s, x, y + I(0.12), w, I(0.4), name, size=SMALL, color=INK, bold=True,
+    add_text(s, x, y + I(0.12), w, I(0.4), name, size=DIAGRAM, color=INK, bold=True,
              align=PP_ALIGN.CENTER)
     cols = max(1, min(len(libs), (w - 2 * I(0.1) + CHIP_GAP) // (CHIP_W + CHIP_GAP)))
     gy = y + I(0.6)
@@ -163,9 +167,9 @@ def slide_product(prs):
 
     def layer_label(k):
         y, h, label, sub = LAYERS[k]
-        rows = [[(label, LABEL, MUTED, BODY_FONT, True)]]
+        rows = [[(label, DIAGRAM, MUTED, BODY_FONT, True)]]
         if sub:
-            rows.append([(sub, LABEL, MUTED, BODY_FONT, False)])
+            rows.append([(sub, DIAGRAM, MUTED, BODY_FONT, False)])
         box = add_rich(s, M, y, label_w - I(0.2), h, rows, space_after=2)
         box.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
 
@@ -198,14 +202,14 @@ def slide_product(prs):
 
     libraries = [lib for step in LIBRARY_STEPS for lib in step]
     per_row = (len(libraries) + 1) // 2
-    cgap = I(0.15)
-    lw = (dw - 2 * PAD - (per_row - 1) * cgap) // per_row
+    cgap, cpad = I(0.08), I(0.2)   # tight, so the longest name fits at DIAGRAM size
+    lw = (dw - 2 * cpad - (per_row - 1) * cgap) // per_row
     row_gap = (lib_h - 2 * CHIP_H) // 3
 
     def libs(step):
         first = sum(len(st) for st in LIBRARY_STEPS[:step])
         for i, lib in enumerate(LIBRARY_STEPS[step], first):
-            cx = x0 + PAD + (i % per_row) * (lw + cgap)
+            cx = x0 + cpad + (i % per_row) * (lw + cgap)
             cy = lib_y + row_gap + (i // per_row) * (CHIP_H + row_gap)
             chip(s, cx, cy, lw, CHIP_H, lib)
 
@@ -339,11 +343,11 @@ def slide_risks(prs):
         ry = TOP + (i // 2) * (rh + GAP)
         add_panel(s, rx, ry, rw, rh, CARD)
         tx, tw = rx + PAD, rw - 2 * PAD
-        add_text(s, tx, ry + PAD, tw, I(0.5), risk,
-                 size=26, color=INK, font=HEAD_FONT, bold=True)
-        add_text(s, tx, ry + PAD + I(0.6), tw, I(0.4), meaning, size=20, color=INK)
-        add_text(s, tx, ry + rh - PAD - I(0.4), tw, I(0.4), examples,
-                 size=20, color=MUTED, anchor=MSO_ANCHOR.BOTTOM)
+        add_text(s, tx, ry + I(0.2), tw, I(0.5), risk,
+                 size=BODY, color=INK, font=HEAD_FONT, bold=True)
+        add_text(s, tx, ry + I(0.7), tw, I(0.8), meaning, size=BODY, color=INK)
+        add_text(s, tx, ry + rh - I(0.2) - I(0.4), tw, I(0.4), examples,
+                 size=DIAGRAM, color=MUTED, anchor=MSO_ANCHOR.BOTTOM)
 
     nx = M + gw + GAP
     nw = M + CW - nx
@@ -351,15 +355,15 @@ def slide_risks(prs):
     research = [
         add_panel(s, nx, TOP, nw, nh, CARD),
         add_text(s, nx + PAD, TOP + PAD, nw - 2 * PAD, I(0.4), "RESEARCH",
-                 size=LABEL, color=MUTED, bold=True),
+                 size=DIAGRAM, color=MUTED, bold=True),
         add_text(s, nx + PAD, TOP + I(0.6), nw - 2 * PAD, I(1.2), "81.5 %",
                  size=66, color=ACCENT, font=HEAD_FONT, bold=True),
         add_text(s, nx + PAD, TOP + I(1.8), nw - 2 * PAD, I(1.2),
                  "of the studied projects keep outdated dependencies",
-                 size=22, color=INK, bold=True),
+                 size=BODY, color=INK, bold=True),
         add_text(s, nx + PAD, TOP + nh - PAD - I(0.6), nw - 2 * PAD, I(0.6),
                  "Kula et al., Empirical Software Engineering, 2018 (open-source projects)",
-                 size=LABEL, color=MUTED, anchor=MSO_ANCHOR.BOTTOM),
+                 size=DIAGRAM, color=MUTED, anchor=MSO_ANCHOR.BOTTOM),
     ]
     research = s.shapes.add_group_shape(research)
     research.name = "Research"
@@ -538,7 +542,7 @@ def slide_summary(prs):
     takeaways = []
     by = TOP + gap
     for i, ((head, text), bh) in enumerate(zip(TAKEAWAYS, heights)):
-        title = add_text(s, tx, by, tw, head_h, head, size=28, color=INK,
+        title = add_text(s, tx, by, tw, head_h, head, size=BODY, color=INK,
                          font=HEAD_FONT, bold=True)
         body = add_text(s, tx, by + head_h, tw, bh - head_h, text, size=BODY,
                         color=MUTED)
@@ -595,7 +599,7 @@ def slide_actions(prs):
     actions = []
     by = TOP + gap
     for i, ((head, items), bh) in enumerate(zip(ACTIONS, heights)):
-        title = add_text(s, tx, by, tw, head_h, head, size=28, color=INK,
+        title = add_text(s, tx, by, tw, head_h, head, size=BODY, color=INK,
                          font=HEAD_FONT, bold=True)
         rows = []
         for item in items:
@@ -603,7 +607,7 @@ def slide_actions(prs):
             row = [(text, BODY, INK, BODY_FONT, False)]
             if subs:
                 row.append((": " + ", ".join(sub[0].lower() + sub[1:] for sub in subs),
-                            SMALL, MUTED, BODY_FONT, False))
+                            DIAGRAM, MUTED, BODY_FONT, False))
             rows.append(row)
         body = add_rich(s, tx, by + head_h, tw, bh - head_h, rows, space_after=4)
         for para in body.text_frame.paragraphs:
@@ -626,7 +630,7 @@ def layer(s, x, y, w, h, text, red=False):
     tf.vertical_anchor = MSO_ANCHOR.MIDDLE
     p = tf.paragraphs[0]
     p.alignment = PP_ALIGN.CENTER
-    add_run(p, text, 22, WHITE if red else INK, bold=red)
+    add_run(p, text, DIAGRAM, WHITE if red else INK, bold=red)
     return box
 
 
@@ -649,7 +653,7 @@ INVERSION_CONS = [
     "Harder to follow in the debugger; virtual calls, data conversions",
 ]
 
-def bullet_list(s, x, y, w, h, head, items, head_size=20, size=18):
+def bullet_list(s, x, y, w, h, head, items, head_size=BODY, size=BODY):
     """Heading in ACCENT (bold) over a bullet list, in one text box."""
     rows = [[(head, head_size, ACCENT, BODY_FONT, True)]]
     rows += [[(item, size, INK, BODY_FONT, False)] for item in items]
@@ -664,53 +668,65 @@ def slide_wrap(prs):
     """What to do, part 3: isolate the library behind an adapter."""
     s = new_slide(prs, "Isolate the library: Adapter pattern")
     I = Inches
-    bh, step = I(0.62), I(1.0)
-    row = [TOP + I(0.65) + k * step for k in range(5)]
-    mid = M + I(5.4)
+    # boxes, rows and key as on slide 7: the diagrams below their headings and the
+    # key below them fill the height of the slide
+    bh = I(0.62)
+    ky = BOTTOM - I(0.45)
+    top, last = TOP + I(0.65), ky - I(0.35) - bh
+    row = [top + k * (last - top) // 3 for k in range(4)]
+    dw, lane_gap = I(2.0), I(0.4)   # both diagrams equally wide
+    head_w = dw + I(0.6)            # headings are wider than the boxes
 
     # Left: without isolation, applications and framework use the library directly
-    lw, lx = I(3.4), M + I(1.0)
+    lw, lx = dw, M + lane_gap
     lc = lx + lw // 2
-    lane = M + I(0.5)
-    add_text(s, lx, TOP, lw, I(0.45), "Without isolation", size=22, color=INK,
-             bold=True, align=PP_ALIGN.CENTER)
+    lane = lx - lane_gap
+    mid = lx + lw + I(0.45)
+    add_text(s, lc - head_w // 2, TOP, head_w, I(0.45), "Without isolation", size=BODY,
+             color=INK, bold=True, align=PP_ALIGN.CENTER)
     layer(s, lx, row[0], lw, bh, "Applications", red=True)
     layer(s, lx, row[1], lw, bh, "Framework", red=True)
-    layer(s, lx, row[3], lw, bh, "Library")
+    layer(s, lx, row[2], lw, bh, "Library")
     arrow(s, lc, row[0] + bh, lc, row[1])
-    arrow(s, lc, row[1] + bh, lc, row[3])
+    arrow(s, lc, row[1] + bh, lc, row[2])
     line(s, lx, row[0] + bh // 2, lane, row[0] + bh // 2)
-    line(s, lane, row[0] + bh // 2, lane, row[3] + bh // 2)
-    arrow(s, lane, row[3] + bh // 2, lx, row[3] + bh // 2)
-    key = add_panel(s, lx, row[4] + I(0.12), I(0.32), I(0.32), RED_BG)
-    key.adjustments[0] = 0.25
-    add_text(s, lx + I(0.5), row[4] + I(0.08), I(4), I(0.4),
-             "has to change when the library changes", size=LABEL, color=MUTED)
+    line(s, lane, row[0] + bh // 2, lane, row[2] + bh // 2)
+    arrow(s, lane, row[2] + bh // 2, lx, row[2] + bh // 2)
 
-    divider = line(s, mid, TOP, mid, BOTTOM)
+    # Bottom: the key, at the left as on slide 7
+    key = add_panel(s, lane, ky, I(0.32), I(0.32), RED_BG)
+    key.adjustments[0] = 0.25
+    add_text(s, lane + I(0.45), ky - I(0.04), I(5), I(0.4),
+             "has to change when the library changes", size=DIAGRAM, color=MUTED)
+
+    divider = line(s, mid, TOP, mid, row[3] + bh)
     divider.line.color.rgb = MUTED
     divider.line.width = Pt(1)
     divider.line.dash_style = MSO_LINE.DASH
 
     # Right: with isolation, only the adapter knows the library
-    rw, rx = I(3.0), mid + I(0.45)
+    rw, rx = dw, mid + I(0.45) + lane_gap
     rc = rx + rw // 2
+    rlane = rx - lane_gap   # applications call the adapter directly, past the framework
     right = [
-        add_text(s, rx, TOP, rw, I(0.45), "With isolation", size=22, color=INK,
-                 bold=True, align=PP_ALIGN.CENTER),
+        add_text(s, rc - head_w // 2, TOP, head_w, I(0.45), "With isolation", size=BODY,
+                 color=INK, bold=True, align=PP_ALIGN.CENTER),
         layer(s, rx, row[0], rw, bh, "Applications"),
         layer(s, rx, row[1], rw, bh, "Framework"),
-        layer(s, rx, row[3], rw, bh, "Adapter", red=True),
-        layer(s, rx, row[4], rw, bh, "Library"),
+        layer(s, rx, row[2], rw, bh, "Adapter", red=True),
+        layer(s, rx, row[3], rw, bh, "Library"),
         arrow(s, rc, row[0] + bh, rc, row[1]),
-        arrow(s, rc, row[1] + bh, rc, row[3]),
-        arrow(s, rc, row[3] + bh, rc, row[4]),
+        arrow(s, rc, row[1] + bh, rc, row[2]),
+        arrow(s, rc, row[2] + bh, rc, row[3]),
+        line(s, rx, row[0] + bh // 2, rlane, row[0] + bh // 2),
+        line(s, rlane, row[0] + bh // 2, rlane, row[2] + bh // 2),
+        arrow(s, rlane, row[2] + bh // 2, rx, row[2] + bh // 2),
     ]
     with_isolation = s.shapes.add_group_shape(right)
     with_isolation.name = "With isolation"
 
     # Advantages and disadvantages of the adapter
-    px = rx + rw + I(0.3)
+    px = rx + rw + I(0.5)   # where it starts on slide 7
     pw, ph = M + CW - px, (BOTTOM - TOP) * 42 // 100
     pros = bullet_list(s, px, TOP, pw, ph, "Advantages", ADAPTER_PROS)
     cons = bullet_list(s, px, TOP + ph, pw, BOTTOM - TOP - ph, "Disadvantages", ADAPTER_CONS)
@@ -722,11 +738,14 @@ def slide_inversion(prs):
     the adapter implements it and is the only part that knows the library."""
     s = new_slide(prs, "Isolate the library: Dependency inversion")
     I = Inches
-    bw, bh = I(3.0), I(0.62)
-    ax, bx = M + I(0.4), M + I(4.9)
+    bw, bh = I(2.0), I(0.62)
+    ax = M + I(0.4)
+    bx = ax + bw + I(1.4)   # room for "implements" between interface and adapter
     ac, bc = ax + bw // 2, bx + bw // 2
-    # same height as the diagram on slide 5: from its first box row to its last
-    row = [TOP + I(0.65) + k * I(4.0) // 3 for k in range(4)]
+    # the diagram and the legend below it fill the height of the slide
+    ky = BOTTOM - I(0.45)
+    top, last = TOP + I(0.1), ky - I(0.35) - bh
+    row = [top + k * (last - top) // 3 for k in range(4)]
 
     layer(s, ax, row[0], bw, bh, "Applications")
     layer(s, ax, row[1], bw, bh, "Framework")
@@ -736,28 +755,30 @@ def slide_inversion(prs):
 
     arrow(s, ac, row[0] + bh, ac, row[1])
     arrow(s, ac, row[1] + bh, ac, row[2])
+    # applications use the interface directly, past the framework, as on slide 6
+    lane = ax - I(0.4)
+    line(s, ax, row[0] + bh // 2, lane, row[0] + bh // 2)
+    line(s, lane, row[0] + bh // 2, lane, row[2] + bh // 2)
+    arrow(s, lane, row[2] + bh // 2, ax, row[2] + bh // 2)
     # The adapter implements our interface: the dependency points to us
     impl = arrow(s, bx, row[2] + bh // 2, ax + bw, row[2] + bh // 2)
     impl.line.dash_style = MSO_LINE.DASH
     add_text(s, ax + bw, row[2] + bh // 2 - I(0.38), bx - ax - bw, I(0.32), "implements",
-             size=LABEL, color=MUTED, align=PP_ALIGN.CENTER)
+             size=DIAGRAM, color=MUTED, align=PP_ALIGN.CENTER)
     arrow(s, bc, row[2] + bh, bc, row[3])
 
-    # Legend on the level of the library row, below the interface
-    ky = row[3] + (bh - I(0.32)) // 2
-    key = add_panel(s, ax, ky, I(0.32), I(0.32), RED_BG)
+    # Legend below the diagram, as on slide 6
+    key = add_panel(s, lane, ky, I(0.32), I(0.32), RED_BG)
     key.adjustments[0] = 0.25
-    add_text(s, ax + I(0.5), ky - I(0.04), I(3.6), I(0.4),
-             "has to change when the library changes", size=LABEL, color=MUTED)
+    add_text(s, lane + I(0.45), ky - I(0.04), I(5), I(0.4),
+             "has to change when the library changes", size=DIAGRAM, color=MUTED)
 
     # Advantages and disadvantages, one box per click
     px = bx + bw + I(0.4)
-    pw, ph = M + CW - px, row[3] + bh - row[0]
-    split = ph // 2
-    pros = bullet_list(s, px, row[0], pw, split, "Advantage", INVERSION_PROS,
-                       head_size=18, size=16)
-    cons = bullet_list(s, px, row[0] + split, pw, ph - split, "Disadvantages", INVERSION_CONS,
-                       head_size=18, size=16)
+    pw, ph = M + CW - px, BOTTOM - TOP
+    split = ph * 2 // 5
+    pros = bullet_list(s, px, TOP, pw, split, "Advantage", INVERSION_PROS)
+    cons = bullet_list(s, px, TOP + split, pw, ph - split, "Disadvantages", INVERSION_CONS)
     appear_on_click(s, pros, cons)
 
 
