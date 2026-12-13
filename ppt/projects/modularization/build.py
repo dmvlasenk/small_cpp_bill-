@@ -428,15 +428,22 @@ def slide_classes_und(prs):
 # input). Each task changes Quantity for a different reason.
 NEXT_TASKS = [
     ("Feature", "Menge in Gramm, Preis pro kg", "Cheese, 12.90, 250g"),
-    ("Feature", "Semikolon als Trennzeichen", "Apples; 3.50; 1.5kg"),
+    ("Feature", "Unterstützung für CSV-Format (de-DE)",
+     "Apples; 3,50; 1,5kg"),
     ("Bug", "Zeile nur mit Tab wird nicht ignoriert", "<Tab>"),
 ]
-# The features only: the bug changes trim, not Product and Quantity (slides 10, 11)
-FEATURES = NEXT_TASKS[:2]
+# The tasks of slide 6 itself: the separator feature, the EUR suffix in the output
+# (example: the Apples line and the Total line of the output) and the bug
+BACKLOG_TASKS = [
+    NEXT_TASKS[1],
+    ("Feature", "EUR neben den Preisen", "Apples, 3.50 EUR, 1.5kg, 5.25 EUR\nTotal: 5.25 EUR"),
+    NEXT_TASKS[2],
+]
 
 
 def example_box(s, x, y, w, h, text):
-    """White box with an example input line, as on slide 6."""
+    """White box with an example input line, as on slide 6. Several lines
+    (separated by newlines) are left-aligned with each other."""
     box = add_panel(s, x, y, w, h, WHITE)
     box.adjustments[0] = 0.2
     box.line.color.rgb = CARD_LINE
@@ -444,8 +451,13 @@ def example_box(s, x, y, w, h, text):
     tf = box.text_frame
     no_margins(tf)
     tf.vertical_anchor = MSO_ANCHOR.MIDDLE
-    tf.paragraphs[0].alignment = PP_ALIGN.CENTER
-    add_run(tf.paragraphs[0], text, DIAGRAM, INK, MONO_FONT)
+    lines = text.split("\n")
+    if len(lines) > 1:
+        tf.margin_left = Inches(0.17)
+    for i, line in enumerate(lines):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.alignment = PP_ALIGN.CENTER if len(lines) == 1 else PP_ALIGN.LEFT
+        add_run(p, line, DIAGRAM, INK, MONO_FONT)
     return box
 
 
@@ -462,11 +474,34 @@ def task_card(s, x, y, w, h, task):
     example_box(s, x + PAD, y + h - I(0.2) - ex_h, w - 2 * PAD, ex_h, example)
 
 
+# Height of a card of slide 6: three cards above the one-inch question
+WIDE_CARD_H = (BOTTOM - Inches(1.0) - GAP - TOP - 2 * GAP) // 3
+
+
+def wide_card(s, x, y, w, h, task, ex_w=Inches(5.0), ex_h=Inches(0.6)):
+    """One task as on slide 6: kind and title on the left, the example input on
+    the right in a white box, like a line of the input file. Returns the shapes."""
+    I = Inches
+    kind, title, example = task
+    panel = add_panel(s, x, y, w, h, CARD)
+    tb = add_rich(s, x + PAD, y, w - 2 * PAD - ex_w - GAP, h, [
+        [(kind.upper(), DIAGRAM, MUTED, BODY_FONT, True)],
+        [(title, BODY, INK, BODY_FONT, True)],
+    ], space_after=2)
+    tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    # One more line of the example makes the box taller
+    box_h = ex_h + example.count("\n") * I(0.35)
+    ex = example_box(s, x + w - PAD - ex_w, y + (h - box_h) // 2, ex_w, box_h, example)
+    return [panel, tb, ex]
+
+
 def backlog(s, by, conclusion_rows, tasks=NEXT_TASKS, msg_h=Inches(1.05), boxes=None,
-            box_gap=GAP):
+            box_gap=GAP, extras=None, wide=False):
     """The tasks of slide 6 as cards from y = by down, and the conclusion below them
     (msg_h high), shown on click. boxes, if given, replaces the conclusion with several
-    boxes one below the other, a list of (rows, height), each shown on its own click."""
+    boxes one below the other, a list of (rows, height), each shown on its own click.
+    extras, if given, holds per box a list of further shapes shown on the same click.
+    wide: the cards as on slide 6, one below the other, example on the right."""
     I = Inches
     if boxes is None:
         boxes = [(conclusion_rows, msg_h)]
@@ -475,9 +510,16 @@ def backlog(s, by, conclusion_rows, tasks=NEXT_TASKS, msg_h=Inches(1.05), boxes=
     my = BOTTOM - sum(h for _, h in boxes) - (len(boxes) - 1) * box_gap
     ty = by + I(0.4)
     th = my - box_gap - ty
-    tw = (CW - (len(tasks) - 1) * GAP) // len(tasks)
-    for i, task in enumerate(tasks):
-        task_card(s, M + i * (tw + GAP), ty, tw, th, task)
+    if wide:
+        # as high as on slide 6, centred in the free space
+        ch = min(WIDE_CARD_H, (th - (len(tasks) - 1) * box_gap) // len(tasks))
+        y0 = ty + (th - len(tasks) * ch - (len(tasks) - 1) * box_gap) // 2
+        for i, task in enumerate(tasks):
+            wide_card(s, M, y0 + i * (ch + box_gap), CW, ch, task)
+    else:
+        tw = (CW - (len(tasks) - 1) * GAP) // len(tasks)
+        for i, task in enumerate(tasks):
+            task_card(s, M + i * (tw + GAP), ty, tw, th, task)
 
     # Bottom: the conclusion boxes, shown one per click
     shown = []
@@ -485,7 +527,7 @@ def backlog(s, by, conclusion_rows, tasks=NEXT_TASKS, msg_h=Inches(1.05), boxes=
         panel = add_panel(s, M, my, CW, h, CARD)
         tb = add_rich(s, M + PAD, my, CW - 2 * PAD, h, rows, space_after=2)
         tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-        conclusion = s.shapes.add_group_shape([panel, tb])
+        conclusion = s.shapes.add_group_shape([panel, tb] + (extras[i] if extras else []))
         conclusion.name = "Conclusion" if len(boxes) == 1 else f"Conclusion {i + 1}"
         shown.append(conclusion)
         my += h + box_gap
@@ -503,21 +545,13 @@ def slide_backlog(prs):
     question_h = I(1.0)
     qy = BOTTOM - question_h
     cards_top = TOP
-    ch = (qy - GAP - cards_top - 2 * GAP) // 3
-    ex_w, ex_h = I(3.8), I(0.6)   # example box
+    ch = WIDE_CARD_H
+    ex_w, ex_h = I(5.0), I(0.6)   # example box, wide enough for the Apples output line
     shown = []
-    for i, (kind, title, example) in enumerate(NEXT_TASKS):
+    for i, (kind, title, example) in enumerate(BACKLOG_TASKS):
         cy = cards_top + i * (ch + GAP)
-        # Kind and title on the left, the example input on the right in a white box,
-        # like a line of the input file
-        panel = add_panel(s, M, cy, CW, ch, CARD)
-        tb = add_rich(s, M + PAD, cy, CW - 2 * PAD - ex_w - GAP, ch, [
-            [(kind.upper(), DIAGRAM, MUTED, BODY_FONT, True)],
-            [(title, BODY, INK, BODY_FONT, True)],
-        ], space_after=2)
-        tb.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-        ex = example_box(s, M + CW - PAD - ex_w, cy + (ch - ex_h) // 2, ex_w, ex_h, example)
-        card = s.shapes.add_group_shape([panel, tb, ex])
+        card = s.shapes.add_group_shape(wide_card(s, M, cy, CW, ch, (kind, title, example),
+                                                  ex_w, ex_h))
         card.name = f"Requirement {i + 1}"
         shown.append(card)
     panel = add_panel(s, M, qy, CW, question_h, RED_BG)
@@ -531,7 +565,7 @@ def slide_backlog(prs):
 
 
 def slide_reasons(prs):
-    """Answer to slide 5: three backlog tickets, each changes Quantity."""
+    """Answer to slide 5: two backlog tickets, each changes Quantity."""
     s = new_slide(prs, "Was ändert sich an Quantity?")
     I = Inches
 
@@ -559,8 +593,9 @@ def slide_reasons(prs):
          PP_ALIGN.RIGHT)
     s.shapes.add_group_shape(diagram)  # Quantity and its calls move as one
 
-    # Middle and bottom: the backlog and the conclusion "niedrige Kohäsion"
-    backlog(s, dy + dh - I(0.25), None, box_gap=I(0.15), boxes=[
+    # Middle and bottom: the backlog without the grams ticket and the
+    # conclusion "niedrige Kohäsion"
+    backlog(s, dy + dh - I(0.25), None, tasks=NEXT_TASKS[1:], box_gap=I(0.15), boxes=[
         ([[("Quantity", BODY, INK, MONO_FONT, True),
            (" ändert sich aus ganz verschiedenen Gründen.", BODY, INK, BODY_FONT, True)]],
          I(0.6)),
@@ -589,7 +624,7 @@ TICKET_PART = ["value()", "create()", "trim()"]
 
 
 def slide_cohesion(prs):
-    """Why low cohesion is a problem: three tickets, three unrelated parts of one class."""
+    """Why low cohesion is a problem: two tickets, three unrelated parts of one class."""
     s = new_slide(prs, "Warum ist niedrige Kohäsion ein Problem?")
     I = Inches
 
@@ -605,14 +640,19 @@ def slide_cohesion(prs):
     add_text(s, cx, TOP + I(0.08), cw, I(0.4), "Quantity", size=DIAGRAM, color=INK,
              font=MONO_FONT, bold=True, align=PP_ALIGN.CENTER)
     part_h = I(0.8)
-    # the tasks of slide 6: kind and title as there, smaller
-    for i, ((kind, title, _), part) in enumerate(zip(NEXT_TASKS, TICKET_PART)):
+    # the tasks of slide 6 (without the grams ticket): kind and title as there,
+    # smaller, each next to the part of Quantity it changes; value() below,
+    # changed by no ticket, highlighted like the other parts
+    rows = list(zip(NEXT_TASKS[1:], TICKET_PART[1:])) + [(None, TICKET_PART[0])]
+    for i, (task, part) in enumerate(rows):
         ty = ty0 + i * (th + tgap)
-        add_panel(s, M, ty, tw, th, CARD)
-        add_rich(s, M + I(0.2), ty, tw - I(0.35), th, [
-            [(kind.upper(), DIAGRAM, MUTED, BODY_FONT, True)],
-            [(title, DIAGRAM, INK, BODY_FONT, True)],
-        ], space_after=2).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+        if task:
+            kind, title, _ = task
+            add_panel(s, M, ty, tw, th, CARD)
+            add_rich(s, M + I(0.2), ty, tw - I(0.35), th, [
+                [(kind.upper(), DIAGRAM, MUTED, BODY_FONT, True)],
+                [(title, DIAGRAM, INK, BODY_FONT, True)],
+            ], space_after=2).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
         py = ty + (th - part_h) // 2
         box = class_box(s, cx + I(0.15), py, cw - I(0.3), part_h, part, wrap=False, red=True)
         box.text_frame.paragraphs[0].runs[0].font.size = Pt(DIAGRAM)
@@ -643,73 +683,136 @@ def slide_cohesion(prs):
     appear_on_click(s, conclusion)
 
 
-def slide_coupling(prs):
-    """The backlog of slide 6 next to the calls of slide 5: every ticket changes Product and Quantity."""
-    s = new_slide(prs, "Was ändert sich an Product und Quantity?")
+def change_pair(prs, title, left, right, left_calls, right_calls, marked, task, boxes):
+    """Two classes of slide 7 with their incoming calls (no call numbers), a ticket
+    of slide 6 below them and the conclusion boxes, one per click. left, right:
+    (name, description lines, width); *_calls: (call, result or None); marked:
+    (class name, call) of the calls the ticket changes, highlighted on the first click."""
+    s = new_slide(prs, title)
     I = Inches
 
-    # Top: the Product -> Quantity part of slide 5, without call numbers
-    dy, dh = I(1.15), I(1.9)
-    # Quantity at the right edge, the arrows start at the left edge: one-line labels
-    item_w, quantity_w = I(2.9), I(2.4)
-    gap_w = (CW - item_w - quantity_w) // 2
+    # Top: the classes; the arrows into the left one start at the left edge
+    dy, dh = TOP, I(2.2)
+    (lname, ldesc, lw), (rname, rdesc, rw) = left, right
+    gap_w = (CW - lw - rw) // 2
     x0 = M
-    ix = x0 + gap_w
-    qx = ix + item_w + gap_w
-    class_box(s, ix, dy, item_w, dh, "Product",
-              ["zerlegt eine Zeile", "und speichert die Daten",
-               "und berechnet den Betrag", "und gibt die Zeile aus"])
-    class_box(s, qx, dy, quantity_w, dh, "Quantity",
-              QUANTITY_DESC)
+    lx = x0 + gap_w
+    rx = lx + lw + gap_w
+    class_box(s, lx, dy, lw, dh, lname, ldesc)
+    class_box(s, rx, dy, rw, dh, rname, rdesc)
 
-    def calls(x1, x2, items):
+    highlights = []   # the marked calls, highlighted on the first click
+
+    def calls(x1, x2, callee, items):
+        step = I(0.7)
+        top = dy + (dh - (len(items) - 1) * step) // 2 + I(0.2)
         for i, (call, result) in enumerate(items):
-            y = dy + I(0.6) + i * I(0.62)
+            y = top + i * step
             arrow(s, x1, y, x2, y)
+            tail = [(f" → {result}", DIAGRAM, MUTED, BODY_FONT, False)] if result else []
             add_rich(s, x1 + I(0.12), y - I(0.36), x2 - x1 - I(0.12), I(0.32), [
-                [(call, DIAGRAM, INK, BODY_FONT, False),
-                 (f" → {result}", DIAGRAM, MUTED, BODY_FONT, False)],
+                [(call, DIAGRAM, INK, BODY_FONT, False)] + tail,
             ], space_after=0)
+            if (callee, call) in marked:
+                hl = add_panel(s, x1 + I(0.04), y - I(0.4), x2 - x1 - I(0.12), I(0.36), RED_BG)
+                hl.adjustments[0] = 0.2
+                tf = hl.text_frame
+                no_margins(tf)
+                tf.margin_left = I(0.08)
+                tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+                tf.paragraphs[0].alignment = PP_ALIGN.LEFT
+                add_run(tf.paragraphs[0], call, DIAGRAM, HL_TEXT)
+                if result:
+                    add_run(tf.paragraphs[0], f" → {result}", DIAGRAM, HL_DESC)
+                highlights.append(hl)
 
-    calls(x0, ix, [("create(string)", "Product"), ("dump()", "string"), ("totalPrice()", "double")])
-    calls(ix + item_w, qx, [("trim(string)", "string"), ("create(string)", "Quantity"),
-                            ("value()", "double")])
+    calls(x0, lx, lname, left_calls)
+    calls(lx + lw, rx, rname, right_calls)
 
-    # Middle and bottom: the backlog of slide 6 and the conclusion "hohe Kopplung"
-    backlog(s, TOP + I(1.5), None, tasks=FEATURES, box_gap=I(0.15), boxes=[
-        ([[("Bei Änderungen müssen wir ", BODY, INK, BODY_FONT, True),
-           ("Product", BODY, INK, MONO_FONT, True),
-           (" und ", BODY, INK, BODY_FONT, True),
-           ("Quantity", BODY, INK, MONO_FONT, True),
-           (" ändern.", BODY, INK, BODY_FONT, True)]],
-         I(0.6)),
-        ([[("Kopplung: wie stark Klassen voneinander abhängen.", BODY, INK, BODY_FONT, True)],
-          [("Product", BODY, INK, MONO_FONT, True),
-           (" und ", BODY, INK, BODY_FONT, True),
-           ("Quantity", BODY, INK, MONO_FONT, True),
-           (" haben eine ", BODY, INK, BODY_FONT, True),
-           ("hohe Kopplung", BODY, RED, BODY_FONT, True)]],
-         I(1.0)),
-    ])
+    # Middle and bottom: the ticket right below the diagram (backlog puts it
+    # 0.4 in below by) and the conclusions
+    backlog(s, dy + dh + GAP - I(0.4), None, tasks=[task], box_gap=I(0.15),
+            extras=[highlights] + [[]] * (len(boxes) - 1), wide=True, boxes=boxes)
+
+
+PRODUCT_DESC = ["zerlegt eine Zeile", "und speichert die Daten",
+                "und berechnet den Betrag", "und gibt die Zeile aus"]
+
+
+def slide_coupling(prs):
+    """The semicolon ticket next to the calls of slide 5: on the first click both
+    create() calls are highlighted with the conclusion that both classes change,
+    on the second click the conclusion "hohe Kopplung"."""
+    change_pair(
+        prs, "Was ändert sich an Product und Quantity?",
+        ("Product", PRODUCT_DESC, Inches(2.9)), ("Quantity", QUANTITY_DESC, Inches(2.4)),
+        [("create(string)", "Product"), ("dump()", "string"), ("totalPrice()", "double")],
+        [("trim(string)", "string"), ("create(string)", "Quantity"), ("value()", "double")],
+        {("Product", "create(string)"), ("Quantity", "create(string)")},
+        NEXT_TASKS[1], [
+            ([[("Wir müssen ", BODY, INK, BODY_FONT, True),
+               ("Product", BODY, INK, MONO_FONT, True),
+               (" und ", BODY, INK, BODY_FONT, True),
+               ("Quantity", BODY, INK, MONO_FONT, True),
+               (" ändern.", BODY, INK, BODY_FONT, True)]],
+             Inches(0.6)),
+            ([[("Kopplung: wie stark Klassen voneinander abhängen.", BODY, INK, BODY_FONT, True)],
+              [("Product", BODY, INK, MONO_FONT, True),
+               (" und ", BODY, INK, BODY_FONT, True),
+               ("Quantity", BODY, INK, MONO_FONT, True),
+               (" haben eine ", BODY, INK, BODY_FONT, True),
+               ("hohe Kopplung", BODY, RED, BODY_FONT, True)]],
+             Inches(1.0)),
+        ])
+
+
+def slide_coupling_eur(prs):
+    """The EUR ticket next to the calls into ShoppingList and Product: on the first
+    click print() and dump() are highlighted with the conclusion that both classes
+    change, on the second click "also hohe Kopplung"."""
+    change_pair(
+        prs, "Was ändert sich an ShoppingList und Product?",
+        ("ShoppingList", ["liest die Datei", "und summiert die Beträge",
+                          "und gibt die Rechnung aus"], Inches(2.9)),
+        ("Product", PRODUCT_DESC, Inches(2.9)),
+        [("load(filename)", None), ("print(filename)", None)],
+        [("create(string)", "Product"), ("dump()", "string"), ("totalPrice()", "double")],
+        {("ShoppingList", "print(filename)"), ("Product", "dump()")},
+        BACKLOG_TASKS[1], [
+            ([[("Wir müssen ", BODY, INK, BODY_FONT, True),
+               ("ShoppingList", BODY, INK, MONO_FONT, True),
+               (" und ", BODY, INK, BODY_FONT, True),
+               ("Product", BODY, INK, MONO_FONT, True),
+               (" ändern.", BODY, INK, BODY_FONT, True)]],
+             Inches(0.6)),
+            ([[("Auch ", BODY, INK, BODY_FONT, True),
+               ("ShoppingList", BODY, INK, MONO_FONT, True),
+               (" und ", BODY, INK, BODY_FONT, True),
+               ("Product", BODY, INK, MONO_FONT, True),
+               (" haben eine ", BODY, INK, BODY_FONT, True),
+               ("hohe Kopplung", BODY, RED, BODY_FONT, True)]],
+             Inches(0.6)),
+        ])
 
 
 # Why "we always change both" is a problem: (heading, explanation).
 PROBLEMS = [
     ("Parallele Arbeit blockiert",
-     "2 Tickets, 2 Entwickler, dieselben 2 Dateien"),
+     "2 Tickets, 2 Entwickler, beide ändern Product"),
     ("Fehler bleiben unbemerkt",
      "Zweite Klasse vergessen – es kompiliert"),
     ("Jede Änderung kostet doppelt",
-     "2 Klassen, 2 Reviews"),
-    ("Man muss alles verstehen",
-     "Wer etwas ändert, muss beide Klassen kennen"),
+     "Jedes Ticket: 2 Klassen, 2 Reviews"),
+    ("Zusammenhänge im Kopf behalten",
+     "Wer sie vergisst, baut Fehler ein"),
 ]
 
 
 
 
 def slide_why(prs):
-    """Why changing both classes for every ticket is a problem."""
+    """Why changing two classes for every ticket is a problem: the EUR ticket changes
+    ShoppingList and Product, the semicolon ticket Product and Quantity."""
     s = new_slide(prs, "Warum ist hohe Kopplung ein Problem?")
     I = Inches
 
@@ -717,23 +820,27 @@ def slide_why(prs):
     my = BOTTOM - msg_h
     content_bottom = my - GAP
 
-    # Left: every ticket leads into both classes
-    tw, th, tgap = I(2.6), I(1.2), I(0.25)
-    n = len(FEATURES)
-    ty0 = TOP + (content_bottom - TOP - n * th - (n - 1) * tgap) // 2
-    cx, cw, ch = M + tw + I(0.35), I(2.6), I(1.35)
-    class_ys = [TOP + I(0.35), content_bottom - I(0.35) - ch]
-    for (y, name) in zip(class_ys, ("Product", "Quantity")):
+    # Left: ShoppingList, Product and Quantity one below the other; each ticket
+    # sits between the two classes it changes, Product is changed by both
+    cx, cw, ch = M + I(2.6) + I(0.35), I(2.6), I(1.1)
+    cy0 = TOP + I(0.1)
+    cgap = (content_bottom - cy0 - I(0.1) - 3 * ch) // 2
+    class_ys = [cy0 + i * (ch + cgap) for i in range(3)]
+    for y, name in zip(class_ys, ("ShoppingList", "Product", "Quantity")):
         class_box(s, cx, y, cw, ch, name, red=True)
-    for i, (kind, title, _) in enumerate(FEATURES):
-        ty = ty0 + i * (th + tgap)
+    tw, th = I(2.6), I(1.2)
+    # (ticket, index of the upper of its two classes)
+    for task, k in ((BACKLOG_TASKS[1], 0), (NEXT_TASKS[1], 1)):
+        kind, title, _ = task
+        ty = (class_ys[k] + class_ys[k + 1] + ch - th) // 2
         add_panel(s, M, ty, tw, th, CARD)
         add_rich(s, M + I(0.2), ty, tw - I(0.35), th, [
             [(kind.upper(), DIAGRAM, MUTED, BODY_FONT, True)],
             [(title, DIAGRAM, INK, BODY_FONT, True)],
         ], space_after=2).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-        for y in class_ys:
-            c = arrow(s, M + tw, ty + th // 2, cx, y + ch * (i + 1) // (n + 1))
+        # into the lower part of the upper class and the upper part of the lower one
+        for y, f in ((class_ys[k], 0.7), (class_ys[k + 1], 0.3)):
+            c = arrow(s, M + tw, ty + th // 2, cx, y + int(ch * f))
             c.line.width = Pt(1.5)
 
     # Right: the consequences
@@ -1048,26 +1155,26 @@ def ticket_card(s, x, y, w, h, kind, title):
 
 def change_slide(prs, ticket, changed, card_w=Inches(4.1)):
     """Task against the new architecture: on click a frame marks the classes that
-    change. ticket: index into NEXT_TASKS; card_w fits the title on one line."""
+    change. ticket: (kind, title, example) of slide 6; card_w fits the title on one line."""
     s = new_slide(prs, "Was ändert sich jetzt?")
-    kind, title, _ = NEXT_TASKS[ticket]
+    kind, title, _ = ticket
     cw, ch = card_w, Inches(0.8)
     ticket_card(s, (Inches(13.333) - cw) // 2, Inches(1.2), cw, ch, kind, title)
     new_architecture(s, top=Inches(2.15), compact=True, changed_on_click=changed)
 
 
-def slide_change_grams(prs):
-    change_slide(prs, 0, {"ShoppingListParser"})  # Menge in Gramm, Preis pro kg
-
-
 def slide_change_separator(prs):
-    change_slide(prs, 1, {"ShoppingListParser"})  # Semikolon als Trennzeichen
+    change_slide(prs, NEXT_TASKS[1], {"ShoppingListParser"}, card_w=Inches(5.6))  # CSV-Format (de-DE)
+
+
+def slide_change_eur(prs):
+    change_slide(prs, BACKLOG_TASKS[1], {"ShoppingListReport"})  # EUR neben den Preisen
 
 
 def slide_change_whitespace(prs):
     # Bug "Zeile nur mit Tab wird nicht ignoriert": only trim in Utils has to treat the
     # tab as whitespace
-    change_slide(prs, 2, {"Utils"}, card_w=Inches(5.2))
+    change_slide(prs, NEXT_TASKS[2], {"Utils"}, card_w=Inches(5.2))
 
 
 # Last slide: (heading, explanation) per takeaway
@@ -1124,9 +1231,9 @@ def slide_summary(prs):
 
 
 SLIDES = [slide_title, slide_goal, slide_task, slide_integration, slide_result,
-          slide_backlog, slide_classes, slide_reasons, slide_cohesion, slide_coupling, slide_why, slide_modularization,
+          slide_backlog, slide_classes, slide_reasons, slide_cohesion, slide_coupling, slide_coupling_eur, slide_why, slide_modularization,
           slide_classes_und, slide_refactor_task,
-          slide_new_classes, slide_change_grams, slide_change_separator,
+          slide_new_classes, slide_change_separator, slide_change_eur,
           slide_change_whitespace, slide_summary, slide_blank,
           slide_tests]  # backup
 
