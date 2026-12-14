@@ -337,15 +337,35 @@ def slide_integration(prs):
 
 
 
-def class_diagram(s, mark=None, compact=False):
+def class_diagram(s, mark=None, compact=False, staged=False):
     """Classes and calls of slide 7: main -> ShoppingList -> Product -> Quantity.
     In the descriptions "und" marks a place where the class could be split;
-    mark="und" highlights it. compact: flatter, leaves about 1 inch at the bottom."""
+    mark="und" highlights it. compact: flatter, leaves about 1 inch at the bottom.
+    staged: at first only the class names; on the first click calls 1-5, on the
+    second calls 6-9, on the third the class descriptions."""
     I = Inches
+    first, second, described = [], [], []   # shapes shown on the clicks, if staged
+
+    def cls(x, y, w, h, name, description):
+        if not staged:
+            class_box(s, x, y, w, h, name, description, mark=mark)
+            return
+        # The box holds name and description, the description invisible; a copy on
+        # top with an invisible name and no fill shows the description on the third
+        # click. Both lay out the same text, so the name stays where it is.
+        box = class_box(s, x, y, w, h, name, description, mark=mark)
+        overlay = class_box(s, x, y, w, h, name, description, mark=mark)
+        overlay.fill.background()
+        overlay.line.fill.background()
+        for shape, hidden in ((box, slice(1, None)), (overlay, slice(0, 1))):
+            for p in shape.text_frame.paragraphs[hidden]:
+                for r in p.runs:
+                    clr = r.font.color._xFill.find(qn("a:srgbClr"))
+                    etree.SubElement(clr, qn("a:alpha"), val="0")
+        described.append(overlay)
 
     main_h = I(0.65) if compact else I(0.85)
-    class_box(s, M, TOP, CW, main_h, "main()",
-              ["erstellt die Rechnung aus der Einkaufsliste"])
+    cls(M, TOP, CW, main_h, "main()", ["erstellt die Rechnung aus der Einkaufsliste"])
     main_bottom = TOP + main_h
 
     # Bottom row
@@ -356,29 +376,29 @@ def class_diagram(s, mark=None, compact=False):
     quantity_x = M + CW - quantity_w
     gap = (CW - list_w - item_w - quantity_w) // 2
     item_x = list_x + list_w + gap
-    class_box(s, list_x, by, list_w, bh, "ShoppingList",
-              ["liest die Datei", "und summiert", "die Beträge", "und gibt", "die Rechnung aus"], mark=mark)
-    class_box(s, item_x, by, item_w, bh, "Product",
-              ["zerlegt eine Zeile", "und speichert", "die Daten",
-               "und berechnet", "den Betrag", "und gibt", "die Zeile aus"], mark=mark)
-    class_box(s, quantity_x, by, quantity_w, bh, "Quantity",
-              QUANTITY_DESC, mark=mark)
+    cls(list_x, by, list_w, bh, "ShoppingList",
+        ["liest die Datei", "und summiert", "die Beträge", "und gibt", "die Rechnung aus"])
+    cls(item_x, by, item_w, bh, "Product",
+        ["zerlegt eine Zeile", "und speichert", "die Daten",
+         "und berechnet", "den Betrag", "und gibt", "die Zeile aus"])
+    cls(quantity_x, by, quantity_w, bh, "Quantity", QUANTITY_DESC)
 
     # main -> ShoppingList; numbers follow the call order, * = called in a loop
     ax = list_x + list_w // 2
-    arrow(s, ax, main_bottom, ax, by)
+    first.append(arrow(s, ax, main_bottom, ax, by))
     l1, l6 = (I(0.08), I(0.42)) if compact else (I(0.25), I(0.7))
-    call_label(s, ax + I(0.15), main_bottom + l1, I(3.0), "1", "load(filename)")
-    call_label(s, ax + I(0.15), main_bottom + l6, I(3.0), "6", "print(filename)")
+    first.append(call_label(s, ax + I(0.15), main_bottom + l1, I(3.0), "1", "load(filename)"))
+    second.append(call_label(s, ax + I(0.15), main_bottom + l6, I(3.0), "6", "print(filename)"))
 
     # Caller -> callee, three calls each; the one-line label sits above its arrow
     def calls(x1, x2, items):
         for i, (number, call, result) in enumerate(items):
             y = (by + I(0.7) + i * (bh - I(0.95)) // 2 if compact
                  else by + I(0.8) + i * (bh - I(1.1)) // 2)
-            arrow(s, x1, y, x2, y)
-            call_label(s, x1 + I(0.08), y - I(0.4), x2 - x1 - I(0.08), number, call, result,
-                       h=I(0.3), inline=True)
+            stage = first if int(number.rstrip("*")) <= 5 else second
+            stage.append(arrow(s, x1, y, x2, y))
+            stage.append(call_label(s, x1 + I(0.08), y - I(0.4), x2 - x1 - I(0.08), number,
+                                    call, result, h=I(0.3), inline=True))
 
     calls(list_x + list_w, item_x, [("3*", "create(string)", "Product"),
                                     ("7*", "dump()", "string"),
@@ -391,17 +411,20 @@ def class_diagram(s, mark=None, compact=False):
     ey = by + bh + (I(0.22) if compact else I(0.3))
     sx = list_x + list_w // 2
     qx = quantity_x + quantity_w // 2
-    line(s, sx, by + bh, sx, ey)
-    line(s, sx, ey, qx, ey)
-    arrow(s, qx, ey, qx, by + bh)
-    call_label(s, item_x, ey + I(0.04), item_w + gap, "2*", "trim(string)", "string",
-               h=I(0.3), inline=True)
+    first.append(line(s, sx, by + bh, sx, ey))
+    first.append(line(s, sx, ey, qx, ey))
+    first.append(arrow(s, qx, ey, qx, by + bh))
+    first.append(call_label(s, item_x, ey + I(0.04), item_w + gap, "2*", "trim(string)",
+                            "string", h=I(0.3), inline=True))
+
+    if staged:
+        appear_on_click(s, *(s.shapes.add_group_shape(g) for g in (first, second, described)))
 
 
 def slide_classes(prs):
     # The question for the audience is the title
     s = new_slide(prs, "Unter der Haube: Lässt sich das leicht ändern?")
-    class_diagram(s)
+    class_diagram(s, staged=True)
 
 
 def slide_classes_und(prs):

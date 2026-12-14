@@ -230,6 +230,7 @@ def call_label(slide, x, y, w, number, call, result=None, h=Inches(0.6), inline=
         rows.append([(f"   → {result}", size, MUTED, BODY_FONT, False)])
     box = add_rich(slide, x, y, w, h, rows, space_after=0)
     box.text_frame.word_wrap = False  # every line is explicit
+    return box
 
 
 def line(slide, x1, y1, x2, y2):
