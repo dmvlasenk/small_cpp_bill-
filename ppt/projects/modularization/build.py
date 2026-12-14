@@ -428,7 +428,7 @@ def slide_classes_und(prs):
 # input). Each task changes Quantity for a different reason.
 NEXT_TASKS = [
     ("Feature", "Menge in Gramm, Preis pro kg", "Cheese, 12.90, 250g"),
-    ("Feature", "Unterstützung für CSV-Format (de-DE)",
+    ("Feature", "CSV-Eingabe (de-DE)",
      "Apples; 3,50; 1,5kg"),
     ("Bug", "Zeile nur mit Tab wird nicht ignoriert", "<Tab>"),
 ]
@@ -540,7 +540,7 @@ def backlog(s, by, conclusion_rows, tasks=NEXT_TASKS, msg_h=Inches(1.05), boxes=
 def slide_backlog(prs):
     """The program is to be developed further: two features and a bug
     as light cards one below the other, and a large blue question at the end;
-    cards and question appear one per click."""
+    everything is shown at once."""
     s = new_slide(prs, "Was als Nächstes zu tun ist")
     I = Inches
     question_h = I(1.0)
@@ -548,21 +548,17 @@ def slide_backlog(prs):
     cards_top = TOP
     ch = WIDE_CARD_H
     ex_w, ex_h = I(5.0), I(0.6)   # example box, wide enough for the Apples output line
-    shown = []
     for i, (kind, title, example) in enumerate(BACKLOG_TASKS):
         cy = cards_top + i * (ch + GAP)
         card = s.shapes.add_group_shape(wide_card(s, M, cy, CW, ch, (kind, title, example),
                                                   ex_w, ex_h))
         card.name = f"Requirement {i + 1}"
-        shown.append(card)
     panel = add_panel(s, M, qy, CW, question_h, RED_BG)
     text = add_text(s, M, qy, CW, question_h, "Wie leicht können wir unser Programm ändern?",
                     size=TITLE, color=HL_TEXT, bold=True, anchor=MSO_ANCHOR.MIDDLE,
                     align=PP_ALIGN.CENTER)
     question = s.shapes.add_group_shape([panel, text])
     question.name = "Question"
-    shown.append(question)
-    appear_on_click(s, *shown)
 
 
 def slide_reasons(prs):
@@ -608,6 +604,9 @@ def slide_reasons(prs):
     call(qx + quantity_w + side_w, qx + quantity_w, dy + I(0.95), "trim(string)", "string",
          PP_ALIGN.RIGHT, marked=True)
     s.shapes.add_group_shape(diagram)  # Quantity and its calls move as one
+    # The highlights lie above the group, so they cover the plain labels
+    for hl in highlights:
+        s.shapes._spTree.append(hl._element)
 
     # Middle and bottom: the backlog without the grams ticket and the
     # conclusion "niedrige Kohäsion"
@@ -819,7 +818,7 @@ PROBLEMS = [
     ("Fehler bleiben unbemerkt",
      "Zweite Klasse vergessen – es kompiliert"),
     ("Jede Änderung kostet doppelt",
-     "Jedes Ticket: 2 Klassen, 2 Reviews"),
+     "2 Klassen verstehen, ändern und prüfen"),
     ("Zusammenhänge im Kopf behalten",
      "Wer sie vergisst, baut Fehler ein"),
 ]
@@ -1181,7 +1180,7 @@ def change_slide(prs, ticket, changed, card_w=Inches(4.1)):
 
 
 def slide_change_separator(prs):
-    change_slide(prs, NEXT_TASKS[1], {"ShoppingListParser"}, card_w=Inches(5.6))  # CSV-Format (de-DE)
+    change_slide(prs, NEXT_TASKS[1], {"ShoppingListParser"}, card_w=Inches(5.6))  # CSV-Eingabe (de-DE)
 
 
 def slide_change_eur(prs):
@@ -1202,7 +1201,7 @@ TAKEAWAYS = [
      ["– Was sich gemeinsam ändert, liegt in einem Modul (hohe Kohäsion).",
       "– Module sind nur über schmale Schnittstellen verbunden (lose Kopplung)."]),
     ("Wozu brauchen wir Modularisierung?",
-     "Eine Änderung betrifft nur eine Klasse – so bleibt die Weiterentwicklung "
+     "Ziel: Eine Änderung betrifft genau ein Modul – so bleibt die Weiterentwicklung "
      "günstig und schnell."),
 ]
 
