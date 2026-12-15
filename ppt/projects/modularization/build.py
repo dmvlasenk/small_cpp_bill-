@@ -650,8 +650,6 @@ def slide_reasons(prs):
 COHESION_PROBLEMS = [
     ("Unnötige Abhängigkeiten",
      "ShoppingList braucht Quantity nur für trim"),
-    ("Änderungen treffen Unbeteiligte",
-     "trim geändert – create und value neu testen"),
     ("Schwer zu finden",
      "Wer sucht trim in der Klasse Quantity?"),
     ("Die Klasse wächst weiter",
@@ -1019,13 +1017,16 @@ def slide_refactor_task(prs):
     add_rich(s, M + PAD, y, CW - 2 * PAD, BOTTOM - PAD - y, rows, space_after=14)
 
 
-def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
+def new_architecture(s, top=TOP, compact=False, changed_on_click=(), staged=False):
     """Classes and calls of the new architecture, like slide 6: numbered in call order,
     * = called in a loop. compact: lower boxes, one-line labels and Product on the right,
     for a slide with a ticket above the diagram. Classes named in changed_on_click get a
-    dark blue frame around them on the next click."""
+    dark blue frame around them on the next click. staged (compact only): at first only
+    the classes; on the first click calls 1-4, on the second calls 5-8."""
+    assert compact or not staged
     I = Inches
     highlights = []
+    first, second = [], []   # arrows and labels of calls 1-4 and 5-8
 
     def box(x, y, w, h, name, description):
         # narrow compact boxes break long class names after "ShoppingList"
@@ -1047,9 +1048,10 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
         row = [(f"{number}  ", DIAGRAM, ACCENT, BODY_FONT, True), (call, DIAGRAM, INK, BODY_FONT, False)]
         if result:
             row.append((f"  → {result}", DIAGRAM, MUTED, BODY_FONT, False))
-        tf = add_rich(s, x, y, w, I(0.27), [row], space_after=0).text_frame
-        tf.word_wrap = False
-        tf.paragraphs[0].alignment = align
+        label = add_rich(s, x, y, w, I(0.27), [row], space_after=0)
+        label.text_frame.word_wrap = False
+        label.text_frame.paragraphs[0].alignment = align
+        return label
 
     main_h = I(0.85)
     box(M, top, CW, main_h, "main()", ["öffnet die Dateien und verbindet die Teile"])
@@ -1083,12 +1085,12 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
 
     # main -> parser and main -> report
     ax = parser_x + side_w // 2
-    arrow(s, ax, main_bottom, ax, by)
+    first.append(arrow(s, ax, main_bottom, ax, by))
     rx = report_x + side_w // 2
-    arrow(s, rx, main_bottom, rx, by)
+    second.append(arrow(s, rx, main_bottom, rx, by))
     if compact:
         label_y = main_bottom + (by - main_bottom - I(0.27)) // 2
-        one_line(ax + I(0.12), label_y, "1", "read()", "ShoppingList")
+        first.append(one_line(ax + I(0.12), label_y, "1", "read()", "ShoppingList"))
     else:
         label_y = main_bottom + I(0.15)
         one_line(ax + I(0.15), main_bottom + I(0.1), "1", "read(istream)", "ShoppingList")
@@ -1096,9 +1098,10 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
         [("5  ", DIAGRAM, ACCENT, BODY_FONT, True), ("write(", DIAGRAM, INK, BODY_FONT, False),
          ("ShoppingList", DIAGRAM, MUTED, BODY_FONT, False),
          (")" if compact else ", ostream)", DIAGRAM, INK, BODY_FONT, False)],
-    ], space_after=0).text_frame
-    write.word_wrap = False
-    write.paragraphs[0].alignment = PP_ALIGN.RIGHT  # ends left of the arrow
+    ], space_after=0)
+    second.append(write)
+    write.text_frame.word_wrap = False
+    write.text_frame.paragraphs[0].alignment = PP_ALIGN.RIGHT  # ends left of the arrow
 
     # Parser -> ShoppingList (left to right), report -> ShoppingList (right to left)
     def calls(x_from, x_to, items):
@@ -1112,13 +1115,13 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
 
     if compact:  # one-line labels; 6 ends at the report, 8 starts under 6
         y4, y6, y7 = by + I(0.57), by + I(0.57), by + bh - I(0.37)
-        arrow(s, parser_x + side_w, y4, list_x, y4)
-        one_line(parser_x + side_w + I(0.1), y4 - I(0.34), "4*", "add(Product)")
+        first.append(arrow(s, parser_x + side_w, y4, list_x, y4))
+        first.append(one_line(parser_x + side_w + I(0.1), y4 - I(0.34), "4*", "add(Product)"))
         lx = report_x - I(3.5)  # "6  products()  → vector<Product>" is about 3.4 in wide
         for y, number, call, result in ((y6, "6", "products()", "vector<Product>"),
                                         (y7, "8", "total()", "double")):
-            arrow(s, report_x, y, list_x + box_w, y)
-            one_line(lx, y - I(0.34), number, call, result, w=I(3.5))
+            second.append(arrow(s, report_x, y, list_x + box_w, y))
+            second.append(one_line(lx, y - I(0.34), number, call, result, w=I(3.5)))
     else:
         calls(parser_x + side_w, list_x, [(I(0.62), "4*", "add(Product)", None)])
         calls(report_x, list_x + box_w, [(I(0.62), "6", "products()", "vector<Product>"),
@@ -1126,26 +1129,27 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
 
     # Parser -> utils, straight down
     hx = M + I(0.45)
-    arrow(s, hx, by + bh, hx, cy)
+    first.append(arrow(s, hx, by + bh, hx, cy))
     trim_y = by + bh + (cy - by - bh - I(0.3)) // 2
-    call_label(s, hx + I(0.15), trim_y, I(1.9), "2*", "trim(string)", h=I(0.3))
+    first.append(call_label(s, hx + I(0.15), trim_y, I(1.9), "2*", "trim(string)", h=I(0.3)))
 
     if compact:
         # Parser -> Product: out of the side, down, then right along the bottom row
         px = I(3.02)
         py = product_y + ch // 2
         exit_y = by + I(1.28)
-        line(s, parser_x + side_w, exit_y, px, exit_y)
-        line(s, px, exit_y, px, py)
-        arrow(s, px, py, product_x, py)
-        one_line(px + I(0.12), py - I(0.33), "3*", 'create("Apples", 3.50, 1.5, "kg")',
-                 "Product")
+        first.append(line(s, parser_x + side_w, exit_y, px, exit_y))
+        first.append(line(s, px, exit_y, px, py))
+        first.append(arrow(s, px, py, product_x, py))
+        first.append(one_line(px + I(0.12), py - I(0.33), "3*",
+                              'create("Apples", 3.50, 1.5, "kg")', "Product"))
         # Report -> Product, straight down
         nx = report_x + side_w - I(0.1)
-        arrow(s, nx, by + bh, nx, product_y)
+        second.append(arrow(s, nx, by + bh, nx, product_y))
         name_w = I(2.2)
-        one_line(nx - I(0.12) - name_w, by + bh + (product_y - by - bh - I(0.27)) // 2,
-                 "7", "name()", "string", w=name_w, align=PP_ALIGN.RIGHT)
+        second.append(one_line(nx - I(0.12) - name_w,
+                               by + bh + (product_y - by - bh - I(0.27)) // 2,
+                               "7", "name()", "string", w=name_w, align=PP_ALIGN.RIGHT))
     else:
         # Parser -> Product: out of the side, down the gap, into Product
         exit_y = by + bh - I(0.3)
@@ -1164,14 +1168,15 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=()):
 
     if len(highlights) > 1:  # all frames come with one click
         highlights = [s.shapes.add_group_shape(highlights)]
-    if highlights:
-        appear_on_click(s, *highlights)
+    stages = [s.shapes.add_group_shape(g) for g in (first, second)] if staged else []
+    if stages or highlights:
+        appear_on_click(s, *stages, *highlights)
 
 
 def slide_new_classes(prs):
     # the diagram of the ticket slides, without a ticket, and a one-line message below
     s = new_slide(prs, "Neue Architektur: Klassen und Aufrufe")
-    new_architecture(s, top=TOP, compact=True)
+    new_architecture(s, top=TOP, compact=True, staged=True)
     bh = STRATEGY_SHORT_H
     add_panel(s, M, BOTTOM - bh, CW, bh, CARD)
     tb = add_rich(s, M + PAD, BOTTOM - bh, CW - 2 * PAD, bh, [[
