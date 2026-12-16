@@ -816,13 +816,11 @@ def slide_coupling_eur(prs):
 # Why "we always change both" is a problem: (heading, explanation).
 PROBLEMS = [
     ("Parallele Arbeit blockiert",
-     "2 Tickets, 2 Entwickler, beide ändern Product"),
-    ("Fehler bleiben unbemerkt",
-     "Zweite Klasse vergessen – es kompiliert"),
+     "2 Tickets, 2 Personen, beide ändern Product"),
+    ("Zusammenhänge im Kopf behalten",
+     "Klasse vergessen – Fehler bleibt unbemerkt"),
     ("Jede Änderung kostet doppelt",
      "2 Klassen verstehen, ändern und prüfen"),
-    ("Zusammenhänge im Kopf behalten",
-     "Wer sie vergisst, baut Fehler ein"),
 ]
 
 
