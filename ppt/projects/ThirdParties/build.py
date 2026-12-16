@@ -66,29 +66,9 @@ QUESTIONS = [
 
 
 def slide_goal(prs):
-    """Goal of the talk as a large statement, the three questions in one card below it,
-    styled like the takeaways on the last slide (same layout as in modularization)."""
+    """Goal of the talk and the guiding questions, one card each."""
     s = new_slide(prs, "Today's goal")
-    I = Inches
-    goal_h = I(1.15)  # two lines
-    add_text(s, M, TOP, CW, goal_h, GOAL, size=28, color=INK, font=HEAD_FONT, bold=True,
-             anchor=MSO_ANCHOR.MIDDLE)
-    cy = TOP + goal_h + GAP
-    ch = BOTTOM - cy
-    add_panel(s, M, cy, CW, ch, CARD)
-    tx, tw = M + 2 * PAD, CW - 4 * PAD
-    head_h, item_h = I(0.6), I(0.5)
-    gap = (ch - head_h - len(QUESTIONS) * item_h) // (len(QUESTIONS) + 2)
-    y = cy + gap
-    add_text(s, tx, y, tw, head_h, "What we will look at", size=BODY, color=INK, font=HEAD_FONT,
-             bold=True, anchor=MSO_ANCHOR.MIDDLE)
-    y += head_h + gap
-    for i, question in enumerate(QUESTIONS):
-        add_rich(s, tx, y, tw, item_h, [
-            [(f"{i + 1}   ", BODY, MUTED, BODY_FONT, True),
-             (question, BODY, INK, BODY_FONT, False)],
-        ], space_after=0).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-        y += item_h + gap
+    goal_cards(s, GOAL, "What we will look at", QUESTIONS)
 
 
 # Application groups, left to right

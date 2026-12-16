@@ -1854,3 +1854,45 @@ Apples; 3,50; 1,5kg, а вывод не должен меняться.
 ## 2026-12-16 20:00
 
 коммить
+
+## 2026-12-16 20:09
+
+Utils переменуй везде в StringUtils. без дескрипшна
+
+## 2026-12-16 20:13
+
+последний вопрос убери. после первого вставь другой вопрос:  типа зачем нужен модуляризирунг.
+
+## 2026-12-16 20:16
+
+шаг 7 везде пееделай на 7 name(), unitPrice()…
+
+## 2026-12-16 20:19
+
+цель напиши 
+Sie können prüfen, ob sich KI-generierter Code leicht ändern lässt, und der KI einen besseren Schnitt in Module vorgeben.
+
+## 2026-12-16 20:28
+
+цель 
+Sie lernen zu prüfen, ob sich KI-generierter Code leicht ändern lässt, und seine Weiterentwicklung durch Modularisierung zu vereinfachen.
+
+## 2026-12-16 20:30
+
+сделай дизайн на этом слайде как на остальных
+
+## 2026-12-16 20:30
+
+закрылл
+
+## 2026-12-16 20:32
+
+сделай  дизайн по аналогии со второй фолией модуляризации
+
+## 2026-12-16 20:34
+
+поменяй. на Lernziel заголовок
+
+## 2026-12-16 20:35
+
+коммить

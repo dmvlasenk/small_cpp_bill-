@@ -15,7 +15,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 # Program logic as a library, shared by the app and the tests
 add_library(bill_core STATIC
-    src/utils.cpp
+    src/string_utils.cpp
     src/product.cpp
     src/shopping_list.cpp
     src/error_reporter.cpp

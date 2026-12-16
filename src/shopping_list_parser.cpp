@@ -1,6 +1,6 @@
 #include "shopping_list_parser.h"
 
-#include "utils.h"
+#include "string_utils.h"
 
 #include <istream>
 #include <sstream>

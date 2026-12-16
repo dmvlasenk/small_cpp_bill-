@@ -51,38 +51,19 @@ def slide_title(prs):
     add_text(s, x, I(4.95), w, I(0.4), "Dr. Dmitry Vlasenko", size=BODY, color=MUTED)
 
 
-GOAL = "Ein Programm so bauen, dass es sich weiterentwickeln lässt."
+GOAL = ("Sie lernen zu prüfen, ob sich KI-generierter Code leicht ändern lässt, "
+        "und seine Weiterentwicklung durch Modularisierung zu vereinfachen.")
 QUESTIONS = [
     "Welche Strukturprobleme zeigt KI-generierter Code?",
+    "Wozu brauchen wir Modularisierung?",
     "Woran erkennt man gute Modularisierung?",
-    "Wie wendet man Modularisierung an?",
 ]
 
 
 def slide_goal(prs):
-    """Goal of the talk as a large statement, the three questions in one card below it,
-    styled like the takeaways on the last slide."""
-    s = new_slide(prs, "Ziel heute")
-    I = Inches
-    goal_h = I(0.9)
-    add_text(s, M, TOP, CW, goal_h, GOAL, size=28, color=INK, font=HEAD_FONT, bold=True,
-             anchor=MSO_ANCHOR.MIDDLE)
-    cy = TOP + goal_h + GAP
-    ch = BOTTOM - cy
-    add_panel(s, M, cy, CW, ch, CARD)
-    tx, tw = M + 2 * PAD, CW - 4 * PAD
-    head_h, item_h = I(0.6), I(0.5)
-    gap = (ch - head_h - len(QUESTIONS) * item_h) // (len(QUESTIONS) + 2)
-    y = cy + gap
-    add_text(s, tx, y, tw, head_h, "Leitfragen", size=BODY, color=INK, font=HEAD_FONT,
-             bold=True, anchor=MSO_ANCHOR.MIDDLE)
-    y += head_h + gap
-    for i, question in enumerate(QUESTIONS):
-        add_rich(s, tx, y, tw, item_h, [
-            [(f"{i + 1}   ", BODY, MUTED, BODY_FONT, True),
-             (question, BODY, INK, BODY_FONT, False)],
-        ], space_after=0).text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-        y += item_h + gap
+    """Goal of the talk and the guiding questions, one card each."""
+    s = new_slide(prs, "Lernziel")
+    goal_cards(s, GOAL, "Leitfragen", QUESTIONS)
 
 
 PROMPT = [
@@ -997,7 +978,7 @@ REFACTOR_CLASSES = [  # (class, responsibility)
     ("ShoppingList", "Daten der Einkaufsliste"),
     ("Product", "Daten einer Ware"),
 ]
-REFACTOR_UTILS = ("Die Funktion ", "trim", " kommt in eine eigene Datei ", "utils")
+REFACTOR_UTILS = ("Die Funktion ", "trim", " kommt in eine eigene Datei ", "string_utils")
 
 
 def slide_refactor_task(prs):
@@ -1073,10 +1054,10 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=(), staged=Fals
     box(list_x, by, box_w, bh, "ShoppingList", ["Daten der Einkaufsliste"])
     box(report_x, by, side_w, bh, "ShoppingListReport", ["gibt die Rechnung aus"])
 
-    # Bottom row: Utils under the parser; Product under ShoppingList, or on the right
+    # Bottom row: StringUtils under the parser; Product under ShoppingList, or on the right
     cy = by + bh + (I(0.5) if compact else I(0.95))
     ch = I(0.9) if compact else I(0.95)
-    box(M, cy, I(2.0) if compact else I(2.4), ch, "Utils", ["Hilfsfunktionen"])
+    box(M, cy, I(2.0) if compact else I(2.4), ch, "StringUtils", [])
     if compact:  # Product under the report, which asks it for the name
         product_x, product_y = M + CW - I(2.95), cy + I(0.1)
     else:
@@ -1127,7 +1108,7 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=(), staged=Fals
         calls(report_x, list_x + box_w, [(I(0.62), "6", "products()", "vector<Product>"),
                                          (bh - I(0.38), "7", "total()", "double")])
 
-    # Parser -> utils, straight down
+    # Parser -> StringUtils, straight down
     hx = M + I(0.45)
     first.append(arrow(s, hx, by + bh, hx, cy))
     trim_y = by + bh + (cy - by - bh - I(0.3)) // 2
@@ -1146,10 +1127,10 @@ def new_architecture(s, top=TOP, compact=False, changed_on_click=(), staged=Fals
         # Report -> Product, straight down
         nx = report_x + side_w - I(0.1)
         second.append(arrow(s, nx, by + bh, nx, product_y))
-        name_w = I(2.2)
+        name_w = I(3.0)
         second.append(one_line(nx - I(0.12) - name_w,
                                by + bh + (product_y - by - bh - I(0.27)) // 2,
-                               "7", "name()", "string", w=name_w, align=PP_ALIGN.RIGHT))
+                               "7", "name(), unitPrice()…", w=name_w, align=PP_ALIGN.RIGHT))
     else:
         # Parser -> Product: out of the side, down the gap, into Product
         exit_y = by + bh - I(0.3)
@@ -1216,9 +1197,9 @@ def slide_change_eur(prs):
 
 
 def slide_change_whitespace(prs):
-    # Bug "Zeile nur mit Tab wird nicht ignoriert": only trim in Utils has to treat the
+    # Bug "Zeile nur mit Tab wird nicht ignoriert": only trim in StringUtils has to treat the
     # tab as whitespace
-    change_slide(prs, NEXT_TASKS[2], {"Utils"}, card_w=Inches(5.2))
+    change_slide(prs, NEXT_TASKS[2], {"StringUtils"}, card_w=Inches(5.2))
 
 
 # Last slide: (heading, explanation) per takeaway

@@ -241,6 +241,30 @@ def line(slide, x1, y1, x2, y2):
     return c
 
 
+def goal_cards(slide, goal, label, questions):
+    """Goal slide of a talk: the goal (two lines) in a card, below it a second card with
+    a small label in capitals and the numbered guiding questions."""
+    goal_h = Inches(1.25)
+    add_panel(slide, M, TOP, CW, goal_h, CARD)
+    tx, tw = M + PAD, CW - 2 * PAD
+    add_text(slide, tx, TOP, tw, goal_h, goal, size=BODY, color=INK, bold=True,
+             anchor=MSO_ANCHOR.MIDDLE)
+
+    cy = TOP + goal_h + GAP
+    add_panel(slide, M, cy, CW, BOTTOM - cy, CARD)
+    label_h = Inches(0.35)
+    add_text(slide, tx, cy + PAD, tw, label_h, label.upper(), size=18, color=MUTED, bold=True)
+    # the questions share the rest of the card in equal rows
+    y = cy + PAD + label_h
+    row_h = (BOTTOM - PAD - y) // len(questions)
+    num_w = Inches(0.4)
+    for i, question in enumerate(questions):
+        add_text(slide, tx, y + i * row_h, num_w, row_h, str(i + 1), size=BODY, color=ACCENT,
+                 bold=True, anchor=MSO_ANCHOR.MIDDLE)
+        add_text(slide, tx + num_w, y + i * row_h, tw - num_w, row_h, question, size=BODY,
+                 color=INK, anchor=MSO_ANCHOR.MIDDLE)
+
+
 def appear_on_click(slide, *shapes):
     """Let the shapes fade in one per click, in the given order
     (PowerPoint entrance effect "Fade")."""

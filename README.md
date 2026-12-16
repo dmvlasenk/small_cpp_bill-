@@ -100,7 +100,7 @@ cmake/CompilerWarnings.cmake strict compiler warnings (/W4 or -Wall -Wextra -Wpe
 include/, src/               all classes in namespace bill
   product.*                  a single product: name, unit price, quantity, unit, total price; Product::create
   shopping_list.*            the products and their total (no I/O)
-  utils.*                    trim
+  string_utils.*             trim
   error_reporter.*           ErrorReporter interface, StreamErrorReporter ("line N skipped: …")
   shopping_list_parser.*     reads a list from any std::istream: parses "Product, Price, Quantity" lines, skips and reports bad ones
   shopping_list_report.*     BillFormatter interface, ShoppingListReport (the bill output)
