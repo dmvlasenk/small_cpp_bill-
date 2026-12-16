@@ -587,7 +587,7 @@ def slide_actions(prs):
     """What to do: one card with three actions, each a heading with its key points
     below; sub-points follow their key point on the same line. The actions appear one
     per click, the card with the first one."""
-    s = new_slide(prs, "What to do with the risk?")
+    s = new_slide(prs, "What can we do about the risk?")
     I = Inches
     ch = BOTTOM - TOP
     panel = add_panel(s, M, TOP, CW, ch, CARD)
@@ -761,8 +761,21 @@ def slide_inversion(prs):
     line(s, lane, row[0] + bh // 2, lane, row[2] + bh // 2)
     arrow(s, lane, row[2] + bh // 2, ax, row[2] + bh // 2)
     # The adapter implements our interface: the dependency points to us
-    impl = arrow(s, bx, row[2] + bh // 2, ax + bw, row[2] + bh // 2)
+    # (UML realization: dashed line, hollow triangle; PowerPoint has no hollow arrowhead,
+    # so the triangle is a shape of its own)
+    iy = row[2] + bh // 2
+    tip, base, half = ax + bw + I(0.03), ax + bw + I(0.22), I(0.1)
+    impl = line(s, bx, iy, base, iy)
     impl.line.dash_style = MSO_LINE.DASH
+    path = s.shapes.build_freeform(tip, iy)
+    path.add_line_segments([(base, iy - half), (base, iy + half)], close=True)
+    head = path.convert_to_shape()
+    head.name = "Implements arrowhead"
+    head.fill.solid()
+    head.fill.fore_color.rgb = WHITE
+    head.line.color.rgb = LINE
+    head.line.width = Pt(2)
+    head.shadow.inherit = False
     add_text(s, ax + bw, row[2] + bh // 2 - I(0.38), bx - ax - bw, I(0.32), "implements",
              size=DIAGRAM, color=MUTED, align=PP_ALIGN.CENTER)
     arrow(s, bc, row[2] + bh, bc, row[3])
